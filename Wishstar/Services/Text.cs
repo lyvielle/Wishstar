@@ -27,6 +27,8 @@ namespace Wishstar.Services {
             ["Automatic"] = "Automatisch",
             ["Admin"] = "Admin",
             ["Log out"] = "Abmelden",
+            ["Add account"] = "Konto hinzufügen",
+            ["Switch to {0}"] = "Zu {0} wechseln",
             ["Search wishes…"] = "Wünsche suchen…",
             ["Filters"] = "Filter",
             ["Wished by"] = "Gewünscht von",

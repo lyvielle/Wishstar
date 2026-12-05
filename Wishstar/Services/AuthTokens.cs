@@ -58,6 +58,37 @@ namespace Wishstar.Services {
             return true;
         }
 
+        /// <summary>How many accounts one browser can stay signed in to (the active one plus the others).</summary>
+        public const int MaxAccounts = 3;
+
+        /// <summary>
+        /// The other signed-in accounts of this browser (for one-click switching), from a second cookie holding their
+        /// tokens separated by '.' (not part of the base64url alphabet). Invalid or expired tokens are dropped.
+        /// </summary>
+        public static List<(string Token, User User)> ReadOthers(HttpRequest request) {
+            var result = new List<(string Token, User User)>();
+            if (!request.Cookies.TryGetValue(AppConfig.AccountsCookieName, out string? value)) {
+                return result;
+            }
+
+            foreach (string token in value.Split('.', StringSplitOptions.RemoveEmptyEntries).Take(MaxAccounts)) {
+                if (TryValidate(token, out User? user, out _) && user != null && result.All(a => a.User.UserId != user.UserId)) {
+                    result.Add((token, user));
+                }
+            }
+
+            return result;
+        }
+
+        public static void WriteOthers(HttpResponse response, IEnumerable<string> tokens) {
+            string value = string.Join('.', tokens.Take(MaxAccounts - 1));
+            if (value.Length == 0) {
+                response.Cookies.Delete(AppConfig.AccountsCookieName, new CookieOptions { Path = "/", Secure = true, SameSite = SameSiteMode.Strict });
+            } else {
+                response.Cookies.Append(AppConfig.AccountsCookieName, value, CreateCookieOptions());
+            }
+        }
+
         public static CookieOptions CreateCookieOptions() {
             return new CookieOptions {
                 HttpOnly = true,

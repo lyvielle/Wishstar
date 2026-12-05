@@ -6,6 +6,7 @@
         public const string WellKnownBasePath = "./wwwroot/.well-known/";
 
         public const string AuthCookieName = "wishstar_auth";
+        public const string AccountsCookieName = "wishstar_accounts";
         public static readonly TimeSpan AuthLifetime = TimeSpan.FromDays(30);
 
         public static string CurrentDomain { get; set; } = "localhost";

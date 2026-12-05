@@ -11,6 +11,9 @@ Blazor Server wishlist app (.NET), deployed with `docker compose up -d --build`.
 - Accounts: `User.IsAdmin` / `IsApproved` in `users.json`; invite codes + "require approval", "private server" and "link previews" flags in `registration.json`
   (`RegistrationService`). `/register` and `/login` are static pages posting via the `data-auth-form` handler in app.js;
   `/admin` is the admin panel. Unapproved users are rejected in `AuthTokens.TryValidate`.
+- Multiple accounts: `wishstar_auth` is the active account; `wishstar_accounts` holds up to 2 other tokens ('.'-separated,
+  `AuthTokens.ReadOthers/WriteOthers`). `LoginController.SignIn` keeps the previous account, `/api/account/switch` swaps,
+  logout promotes the next one. `/login?add=true` (and `/register?add=true`) skip the "already signed in" redirect.
 - Languages: English/German via `Text.T("English text")` (`Services/Text.cs`, English is the key, German dictionary;
   `@using static` in razor). Culture = `User.Language` or Accept-Language (`UseRequestLocalization` in Program.cs); JS uses
   `t(en, de)` keyed on `<html lang>`. Keep German about as long as the English. Account menu (language, admin, logout) is in Home.razor.

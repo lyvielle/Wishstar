@@ -203,6 +203,17 @@
     const IMAGE_CACHE_PREFIX = 'wishstar-img';
 
     const auth = {
+        async switchTo(userId) {
+            try {
+                await fetch('/api/account/switch', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ userId })
+                });
+            } catch { /* ignore: the reload shows whichever account is active */ }
+            location.replace('/wishlist');
+        },
         async logout() {
             try { await fetch('/api/logout', { method: 'POST', credentials: 'same-origin' }); } catch { /* ignore */ }
             // Private images may be in the offline cache: drop them on logout.

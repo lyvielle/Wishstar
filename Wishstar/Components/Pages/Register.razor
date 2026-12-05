@@ -66,7 +66,7 @@
             </button>
         </form>
 
-        <a class="link-btn login-back" href="/login">
+        <a class="link-btn login-back" href="@(Add ? "/login?add=true" : "/login")">
             <i class="fas fa-arrow-left" aria-hidden="true"></i> @T("Back to sign in")
         </a>
     </div>
@@ -78,11 +78,14 @@
     /// <summary>Lets an admin share a link with the code already filled in.</summary>
     [SupplyParameterFromQuery] public string? Code { get; set; }
 
+    /// <summary>Set when a signed-in user adds another account (see the account menu).</summary>
+    [SupplyParameterFromQuery] public bool Add { get; set; }
+
     private bool _firstUser;
 
     protected override void OnInitialized()
     {
-        if (HttpContext?.Request.GetCurrentUser() != null)
+        if (!Add && HttpContext?.Request.GetCurrentUser() != null)
         {
             NavigationManager.NavigateTo("/wishlist");
             return;

@@ -295,6 +295,10 @@ namespace Wishstar.Components.Pages {
             NavigationManager.NavigateTo(NavigationManager.Uri, forceLoad: true);
         }
 
+        private async Task SwitchAccountAsync(int userId) {
+            await JS.InvokeVoidAsync("wishstar.auth.switchTo", userId);
+        }
+
         private async Task LogoutAsync() {
             await JS.InvokeVoidAsync("wishstar.auth.logout");
         }

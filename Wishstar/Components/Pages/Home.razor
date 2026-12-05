@@ -41,6 +41,21 @@
                                         <option value="de">Deutsch</option>
                                     </select>
                                 </div>
+                                @foreach (var other in Session.OtherUsers)
+                                {
+                                    <button type="button" class="user-menu-item" aria-label="@T("Switch to {0}", other.Username)"
+                                            @onclick="() => SwitchAccountAsync(other.UserId)">
+                                        <i class="fas fa-circle-user" aria-hidden="true"></i>
+                                        <span>@other.Username</span>
+                                    </button>
+                                }
+                                @if (Session.OtherUsers.Count < AuthTokens.MaxAccounts - 1)
+                                {
+                                    <a class="user-menu-item" href="/login?add=true" data-enhance-nav="false">
+                                        <i class="fas fa-user-plus" aria-hidden="true"></i>
+                                        <span>@T("Add account")</span>
+                                    </a>
+                                }
                                 @if (currentUser.IsAdmin)
                                 {
                                     <a class="user-menu-item" href="/admin">

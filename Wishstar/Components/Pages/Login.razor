@@ -11,7 +11,7 @@
     <div class="surface login-card">
         <div class="login-header">
             <div class="logo">💫 Wishstar</div>
-            <h1>@T("Welcome back")</h1>
+            <h1>@(Add ? T("Add account") : T("Welcome back"))</h1>
         </div>
 
         <form class="form" data-auth-form="/api/login" data-return-url="@ReturnTo" method="post" action="/login" novalidate>
@@ -37,7 +37,7 @@
 
         <p class="login-switch muted">
             @(RegistrationService.IsFirstUser ? T("No account yet?") : T("Got an invite code?"))
-            <a class="link-btn" href="/register">@T("Create an account")</a>
+            <a class="link-btn" href="@(Add ? "/register?add=true" : "/register")">@T("Create an account")</a>
         </p>
 
         @if (!RegistrationService.PrivateServer)
@@ -53,11 +53,14 @@
     [CascadingParameter] private HttpContext? HttpContext { get; set; }
     [SupplyParameterFromQuery] public string? ReturnUrl { get; set; }
 
+    /// <summary>Set when a signed-in user adds another account (see the account menu).</summary>
+    [SupplyParameterFromQuery] public bool Add { get; set; }
+
     private string ReturnTo => NavigationHelper.SafeReturnUrl(ReturnUrl);
 
     protected override void OnInitialized()
     {
-        if (HttpContext?.Request.GetCurrentUser() != null)
+        if (!Add && HttpContext?.Request.GetCurrentUser() != null)
         {
             NavigationManager.NavigateTo(ReturnTo);
         }

@@ -62,13 +62,15 @@ Vendors and categories can be created on-the-fly through dedicated interfaces, a
 
 - Secure login with email and password
 - Registration by invite only: the admin creates one-time 5-character invite codes in the admin panel
-  (shield icon in the header) and shares them; new users sign up at `/register`
+  (account menu in the header) and shares them; new users sign up at `/register`
 - The first account registered on a fresh installation becomes the admin (no invite code needed)
 - Optional: private server – visitors who are not signed in cannot see the wishlist at all and are sent to the
   login page (switch in the admin panel)
 - Optional: turn off link previews (the card with title, description and banner that Discord, WhatsApp, social
   media etc. show when the link is shared)
 - Optional: require admin approval of new accounts before they can sign in (switch in the admin panel)
+- Stay signed in to up to 3 accounts in one browser and switch between them with one click in the account menu
+  ("Add account"); logging out of one switches to the next
 - Edit or delete wishes when logged in (indicated by icons near each item)
 - Control wish visibility with the "Private Item" toggle
 

@@ -17,10 +17,6 @@ namespace Wishstar.Controllers {
         [HttpPost("login")]
         [EnableRateLimiting(RateLimitPolicies.Login)]
         public IActionResult Login([FromBody] LoginRequest request) {
-            if (Request.TryValidateLogin(out _, out User? currentUser) && currentUser != null) {
-                return Ok();
-            }
-
             if (string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrWhiteSpace(request.Password)) {
                 return BadRequest(T("Email and password are required"));
             }
@@ -47,7 +43,7 @@ namespace Wishstar.Controllers {
                 _Logger.LogInformation("Upgraded password hash of user {UserId} to PBKDF2", user.UserId);
             }
 
-            Response.Cookies.Append(AppConfig.AuthCookieName, AuthTokens.Create(user), AuthTokens.CreateCookieOptions());
+            SignIn(user);
             DeleteLegacyCookies();
 
             _Logger.LogInformation("User {UserId} logged in", user.UserId);
@@ -71,17 +67,64 @@ namespace Wishstar.Controllers {
 
             _Logger.LogInformation("User {UserId} registered (admin: {IsAdmin}, approved: {IsApproved})", user.UserId, user.IsAdmin, user.IsApproved);
             if (user.IsApproved) {
-                Response.Cookies.Append(AppConfig.AuthCookieName, AuthTokens.Create(user), AuthTokens.CreateCookieOptions());
+                SignIn(user);
             }
 
             return Ok(new { approved = user.IsApproved });
         }
 
+        public record class SwitchRequest(int UserId);
+
+        /// <summary>Makes another signed-in account of this browser the active one; the current one stays signed in.</summary>
+        [HttpPost("account/switch")]
+        public IActionResult Switch([FromBody] SwitchRequest request) {
+            var others = AuthTokens.ReadOthers(Request);
+            var target = others.Find(a => a.User.UserId == request.UserId);
+            if (target.Token == null) {
+                return NotFound();
+            }
+
+            others.Remove(target);
+            if (CurrentAccount() is { } current) {
+                others.Insert(0, current);
+            }
+
+            AuthTokens.WriteOthers(Response, others.Where(a => a.User.UserId != target.User.UserId).Select(a => a.Token));
+            Response.Cookies.Append(AppConfig.AuthCookieName, target.Token, AuthTokens.CreateCookieOptions());
+            return Ok();
+        }
+
+        /// <summary>Logs out of the active account; if other accounts are signed in, the most recent one takes over.</summary>
         [HttpPost("logout")]
         public IActionResult Logout() {
-            Response.Cookies.Delete(AppConfig.AuthCookieName, new CookieOptions { Path = "/", Secure = true, SameSite = SameSiteMode.Strict });
+            var others = AuthTokens.ReadOthers(Request);
+            if (others.Count > 0) {
+                Response.Cookies.Append(AppConfig.AuthCookieName, others[0].Token, AuthTokens.CreateCookieOptions());
+            } else {
+                Response.Cookies.Delete(AppConfig.AuthCookieName, new CookieOptions { Path = "/", Secure = true, SameSite = SameSiteMode.Strict });
+            }
+
+            AuthTokens.WriteOthers(Response, others.Skip(1).Select(a => a.Token));
             DeleteLegacyCookies();
             return Ok();
+        }
+
+        /// <summary>Signs in as <paramref name="user"/>, keeping the previously active account signed in for switching.</summary>
+        private void SignIn(User user) {
+            var others = AuthTokens.ReadOthers(Request);
+            if (CurrentAccount() is { } current) {
+                others.Insert(0, current);
+            }
+
+            // Most recent first, so when all slots are taken the oldest account is signed out.
+            AuthTokens.WriteOthers(Response, others.Where(a => a.User.UserId != user.UserId).Select(a => a.Token));
+            Response.Cookies.Append(AppConfig.AuthCookieName, AuthTokens.Create(user), AuthTokens.CreateCookieOptions());
+        }
+
+        private (string Token, User User)? CurrentAccount() {
+            return Request.GetCurrentUser() is { } user && Request.Cookies.TryGetValue(AppConfig.AuthCookieName, out string? token)
+                ? (token, user)
+                : null;
         }
 
         private void DeleteLegacyCookies() {

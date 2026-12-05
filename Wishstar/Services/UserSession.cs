@@ -22,5 +22,12 @@ namespace Wishstar.Services {
         }
 
         public bool IsLoggedIn => User != null;
+
+        private List<User>? _OtherUsers;
+
+        /// <summary>The other accounts this browser is signed in to (see <see cref="AuthTokens.ReadOthers"/>).</summary>
+        public List<User> OtherUsers => _OtherUsers ??= httpContextAccessor.HttpContext?.Request is { } request && User != null
+            ? AuthTokens.ReadOthers(request).Select(a => a.User).Where(u => u.UserId != User.UserId).ToList()
+            : [];
     }
 }
