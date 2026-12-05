@@ -6,20 +6,20 @@
 @inject WishDraftStore Drafts
 @implements IAsyncDisposable
 
-<PageTitle>💫 @(IsEdit ? "Edit wish" : "New wish") – Wishstar</PageTitle>
+<PageTitle>💫 @(IsEdit ? T("Edit wish") : T("New wish")) – Wishstar</PageTitle>
 
 @if (_notFound)
 {
-    <FormPage Title="Wish not found" OnBack="GoBackAsync">
-        <p class="muted">This wish doesn't exist anymore. It may have been deleted.</p>
+    <FormPage Title="@T("Wish not found")" OnBack="GoBackAsync">
+        <p class="muted">@T("This wish doesn't exist anymore. It may have been deleted.")</p>
         <div class="form-actions">
-            <button type="button" class="btn btn-primary" @onclick="GoBackAsync">Back to the wishlist</button>
+            <button type="button" class="btn btn-primary" @onclick="GoBackAsync">@T("Back to the wishlist")</button>
         </div>
     </FormPage>
 }
 else if (_wish != null)
 {
-    <FormPage Title="@(IsEdit ? "Edit wish" : "New wish")" Error="@_error" OnBack="GoBackAsync">
+    <FormPage Title="@(IsEdit ? T("Edit wish") : T("New wish"))" Error="@_error" OnBack="GoBackAsync">
         <form class="form" data-no-native-submit @onsubmit="SaveAsync" novalidate>
             @if (!IsEdit)
             {
@@ -29,8 +29,8 @@ else if (_wish != null)
                             <i class="fas @(_importing ? "fa-circle-notch fa-spin" : "fa-wand-magic-sparkles")"></i>
                         </span>
                         <span class="import-text">
-                            <strong>@(_importing ? "Reading screenshot…" : "Import from screenshot")</strong>
-                            <small>@(_importing ? "This takes a few seconds" : "Fills in name, price and photo from a shop screenshot – or just paste one (Ctrl+V)")</small>
+                            <strong>@(_importing ? T("Reading screenshot…") : T("Import from screenshot"))</strong>
+                            <small>@(_importing ? T("This takes a few seconds") : T("Fills in name, price and photo from a shop screenshot – or just paste one (Ctrl+V)"))</small>
                         </span>
                     </label>
                     <input type="file" id="wish-screenshot" class="visually-hidden" accept="image/*"
@@ -50,18 +50,18 @@ else if (_wish != null)
                 <label class="upload-preview @(_uploading ? "is-busy" : null) @(HasImage ? "has-image" : null)" for="wish-image">
                     @if (HasImage)
                     {
-                        <img src="@ImageStore.GetUrl(_wish.ImageName, ImageVariant.Medium)" alt="Wish photo" />
+                        <img src="@ImageStore.GetUrl(_wish.ImageName, ImageVariant.Medium)" alt="@T("Wish photo")" />
                     }
                     else
                     {
                         <i class="fas fa-camera" aria-hidden="true"></i>
-                        <span>Add a photo</span>
+                        <span>@T("Add a photo")</span>
                     }
                     @if (_uploading)
                     {
                         <span class="upload-overlay">
                             <i class="fas fa-circle-notch fa-spin" aria-hidden="true"></i>
-                            <span>Uploading…</span>
+                            <span>@T("Uploading…")</span>
                         </span>
                     }
                 </label>
@@ -69,40 +69,40 @@ else if (_wish != null)
                        @ref="_fileInput" @onchange="OnFileSelectedAsync" disabled="@(_uploading || _importing)" />
                 @if (HasImage && !_uploading)
                 {
-                    <label class="link-btn" for="wish-image">Change photo</label>
+                    <label class="link-btn" for="wish-image">@T("Change photo")</label>
                 }
             </div>
 
             <div class="field">
-                <label for="wish-name">Name <span class="required" aria-hidden="true">*</span></label>
+                <label for="wish-name">@T("Name") <span class="required" aria-hidden="true">*</span></label>
                 <input id="wish-name" class="input" type="text" required maxlength="@WishService.MaxNameLength"
-                       placeholder="What do you wish for?" @bind="_wish.ItemName" />
+                       placeholder="@T("What do you wish for?")" @bind="_wish.ItemName" />
             </div>
 
             <div class="field">
-                <span class="field-label" id="rating-label">How much do you want it?</span>
+                <span class="field-label" id="rating-label">@T("How much do you want it?")</span>
                 <StarRating @bind-Value="_wish.Rating" />
             </div>
 
             <div class="field">
-                <label for="wish-description">Description</label>
+                <label for="wish-description">@T("Description")</label>
                 <textarea id="wish-description" class="input" rows="3" maxlength="@WishService.MaxDescriptionLength"
-                          placeholder="Size, color, variant, notes…" @bind="_wish.ItemDescription"></textarea>
+                          placeholder="@T("Size, color, variant, notes…")" @bind="_wish.ItemDescription"></textarea>
             </div>
 
             <div class="field">
-                <label for="wish-link">Product link <span class="required" aria-hidden="true">*</span></label>
+                <label for="wish-link">@T("Product link") <span class="required" aria-hidden="true">*</span></label>
                 <input id="wish-link" class="input" type="url" inputmode="url" autocomplete="url" required
                        placeholder="https://example.com/product" @bind="_wish.ProductLink" />
             </div>
 
             <div class="field-grid">
                 <div class="field">
-                    <label for="wish-price">Price <span class="required" aria-hidden="true">*</span></label>
+                    <label for="wish-price">@T("Price") <span class="required" aria-hidden="true">*</span></label>
                     <div class="input-group">
                         <input id="wish-price" class="input" type="number" inputmode="decimal" min="0" step="0.01"
                                placeholder="0.00" @bind="PriceAmount" />
-                        <select class="select" aria-label="Currency" value="@Currency" @onchange="OnCurrencyChanged">
+                        <select class="select" aria-label="@T("Currency")" value="@Currency" @onchange="OnCurrencyChanged">
                             @foreach (var currency in CurrencyDescriptor.GetAllCurrencies())
                             {
                                 <option value="@currency.Code">@currency.Code</option>
@@ -112,30 +112,30 @@ else if (_wish != null)
                 </div>
 
                 <div class="field">
-                    <label for="wish-vendor">Vendor</label>
+                    <label for="wish-vendor">@T("Vendor")</label>
                     <div class="input-group">
                         <select id="wish-vendor" class="select" @bind="_wish.VendorId">
                             @foreach (var vendor in _vendors)
                             {
-                                <option value="@vendor.VendorId">@vendor.VendorName</option>
+                                <option value="@vendor.VendorId">@BuiltInName(vendor.VendorId, vendor.VendorName)</option>
                             }
                         </select>
-                        <button type="button" class="btn btn-soft btn-icon" title="New vendor" aria-label="New vendor" @onclick="AddVendorAsync">
+                        <button type="button" class="btn btn-soft btn-icon" title="@T("New vendor")" aria-label="@T("New vendor")" @onclick="AddVendorAsync">
                             <i class="fas fa-plus" aria-hidden="true"></i>
                         </button>
                     </div>
                 </div>
 
                 <div class="field">
-                    <label for="wish-category">Category</label>
+                    <label for="wish-category">@T("Category")</label>
                     <div class="input-group">
                         <select id="wish-category" class="select" @bind="_wish.CategoryId">
                             @foreach (var category in _categories)
                             {
-                                <option value="@category.CategoryId">@category.CategoryName</option>
+                                <option value="@category.CategoryId">@BuiltInName(category.CategoryId, category.CategoryName)</option>
                             }
                         </select>
-                        <button type="button" class="btn btn-soft btn-icon" title="New category" aria-label="New category" @onclick="AddCategoryAsync">
+                        <button type="button" class="btn btn-soft btn-icon" title="@T("New category")" aria-label="@T("New category")" @onclick="AddCategoryAsync">
                             <i class="fas fa-plus" aria-hidden="true"></i>
                         </button>
                     </div>
@@ -146,8 +146,8 @@ else if (_wish != null)
                         <input type="checkbox" @bind="_wish.PrivateItem" />
                         <span class="switch-track" aria-hidden="true"></span>
                         <span>
-                            <strong>Private</strong>
-                            <small>Only visible when logged in</small>
+                            <strong>@T("Private")</strong>
+                            <small>@T("Only visible when logged in")</small>
                         </span>
                     </label>
                 </div>
@@ -158,44 +158,44 @@ else if (_wish != null)
                 {
                     <button type="button" class="btn btn-danger-soft" @onclick="ConfirmDelete" disabled="@_saving">
                         <i class="fas fa-trash" aria-hidden="true"></i>
-                        <span>Delete</span>
+                        <span>@T("Delete")</span>
                     </button>
                 }
                 <span class="spacer"></span>
-                <button type="button" class="btn btn-ghost" @onclick="GoBackAsync" disabled="@_saving">Cancel</button>
+                <button type="button" class="btn btn-ghost" @onclick="GoBackAsync" disabled="@_saving">@T("Cancel")</button>
                 <button type="submit" class="btn btn-primary" disabled="@(_saving || _uploading || _importing)">
                     @if (_saving)
                     {
                         <i class="fas fa-circle-notch fa-spin" aria-hidden="true"></i>
-                        <span>Saving…</span>
+                        <span>@T("Saving…")</span>
                     }
                     else
                     {
                         <i class="fas fa-check" aria-hidden="true"></i>
-                        <span>Save wish</span>
+                        <span>@T("Save wish")</span>
                     }
                 </button>
             </div>
         </form>
     </FormPage>
 
-    <ConfirmDialog @ref="_confirm" Title="Delete wish?" />
+    <ConfirmDialog @ref="_confirm" Title="@T("Delete wish?")" />
 
     @if (_pasteChoice)
     {
         <div class="dialog-backdrop" @onclick="() => _pasteChoice = false">
             <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="paste-title" @onclick:stopPropagation="true">
-                <h2 id="paste-title">Pasted image</h2>
-                <p>Use it as the product photo, or fill in the wish from this screenshot?</p>
+                <h2 id="paste-title">@T("Pasted image")</h2>
+                <p>@T("Use it as the product photo, or fill in the wish from this screenshot?")</p>
                 <div class="dialog-actions">
-                    <button type="button" class="btn btn-ghost" @onclick="() => _pasteChoice = false">Cancel</button>
+                    <button type="button" class="btn btn-ghost" @onclick="() => _pasteChoice = false">@T("Cancel")</button>
                     <button type="button" class="btn btn-soft" @onclick="() => UsePastedAsync(false)">
                         <i class="fas fa-camera" aria-hidden="true"></i>
-                        <span>Product photo</span>
+                        <span>@T("Product photo")</span>
                     </button>
                     <button type="button" class="btn btn-primary" @onclick="() => UsePastedAsync(true)">
                         <i class="fas fa-wand-magic-sparkles" aria-hidden="true"></i>
-                        <span>Import</span>
+                        <span>@T("Import")</span>
                     </button>
                 </div>
             </div>

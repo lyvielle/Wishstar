@@ -1,5 +1,5 @@
 ﻿<!DOCTYPE html>
-<html lang="en">
+<html lang="@System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName">
 
 <head>
     <meta charset="utf-8" />
@@ -52,7 +52,7 @@
     @* Blazor drives this element while the server connection is interrupted (see js/app.js). *@
     <div id="components-reconnect-modal" class="reconnect-toast" role="status" aria-live="polite">
         <i class="fas fa-circle-notch fa-spin" aria-hidden="true"></i>
-        <span class="reconnect-text">Reconnecting…</span>
+        <span class="reconnect-text">@T("Reconnecting…")</span>
     </div>
 
     <script src="@Assets["_framework/blazor.web.js"]" autostart="false"></script>

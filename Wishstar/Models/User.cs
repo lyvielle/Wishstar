@@ -6,6 +6,8 @@ namespace Wishstar.Models {
         public string Token { get; set; } = token;
         public CurrencyType PreferredCurrency { get; set; } = preferredCurrency;
         public bool IsAdmin { get; set; }
+        /// <summary>"en" or "de"; null follows the browser language.</summary>
+        public string? Language { get; set; }
         // Missing in users.json written before registration existed: those accounts stay enabled.
         public bool IsApproved { get; set; } = true;
 

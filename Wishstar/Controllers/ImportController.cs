@@ -7,6 +7,8 @@ using Wishstar.Models;
 using Wishstar.Services;
 using Wishstar.Services.Import;
 
+using static Wishstar.Services.Text;
+
 namespace Wishstar.Controllers {
     [ApiController]
     [Route("/api/import")]
@@ -26,15 +28,15 @@ namespace Wishstar.Controllers {
         [EnableRateLimiting(RateLimitPolicies.Upload)]
         public async Task<IActionResult> Screenshot([FromForm] IFormFile file, CancellationToken cancellationToken) {
             if (!Request.TryValidateLogin(out _, out User? user) || user == null) {
-                return Unauthorized("You must be logged in to import a wish.");
+                return Unauthorized(T("You must be logged in to import a wish."));
             }
 
             if (file == null || file.Length == 0) {
-                return BadRequest("No screenshot uploaded.");
+                return BadRequest(T("No screenshot uploaded."));
             }
 
             if (file.Length > ImageStore.MaxUploadBytes) {
-                return BadRequest("The screenshot is too large (max. 25 MB).");
+                return BadRequest(T("The screenshot is too large (max. 25 MB)."));
             }
 
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -60,10 +62,10 @@ namespace Wishstar.Controllers {
             } catch (InvalidDataException ex) {
                 return BadRequest(ex.Message);
             } catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested) {
-                return StatusCode(StatusCodes.Status503ServiceUnavailable, "Reading the screenshot took too long. Please try again.");
+                return StatusCode(StatusCodes.Status503ServiceUnavailable, T("Reading the screenshot took too long. Please try again."));
             } catch (Exception ex) when (ex is not OperationCanceledException) {
                 _Logger.LogError(ex, "Screenshot import failed");
-                return StatusCode(StatusCodes.Status500InternalServerError, "The screenshot could not be read.");
+                return StatusCode(StatusCodes.Status500InternalServerError, T("The screenshot could not be read."));
             }
         }
     }

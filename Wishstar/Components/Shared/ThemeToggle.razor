@@ -7,7 +7,7 @@
     <i class="fas @(Current.Icon)" aria-hidden="true"></i>
 </button>
 
-<div class="theme-toggle" role="radiogroup" aria-label="Theme">
+<div class="theme-toggle" role="radiogroup" aria-label="@T("Theme")">
     @foreach (var option in Options)
     {
         bool active = _preference == option.Value;
@@ -15,8 +15,8 @@
                 class="theme-option @(active ? "is-active" : null)"
                 role="radio"
                 aria-checked="@(active ? "true" : "false")"
-                aria-label="@option.Label"
-                title="@option.Label"
+                aria-label="@T(option.Label)"
+                title="@T(option.Label)"
                 @onclick="() => SetAsync(option.Value)">
             <i class="fas @option.Icon" aria-hidden="true"></i>
         </button>
@@ -46,7 +46,7 @@
 
     private Option Current => Options.FirstOrDefault(o => o.Value == _preference) ?? Options[1];
 
-    private string CycleLabel => $"{Current.Label} (tap to change)";
+    private string CycleLabel => T("{0} (tap to change)", T(Current.Label));
 
     private Task CycleAsync()
     {

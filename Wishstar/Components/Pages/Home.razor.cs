@@ -1,9 +1,11 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.JSInterop;
 using Wishstar.Components.Shared;
 using Wishstar.Models;
 using Wishstar.Services;
+using static Wishstar.Services.Text;
 
 namespace Wishstar.Components.Pages {
     public enum WishSort {
@@ -51,12 +53,12 @@ namespace Wishstar.Components.Pages {
         private bool CanEditCategory => CategoryFilter is int id && id != WishCategory.GetUncategorized().CategoryId;
 
         private string SortDirectionLabel => (SortBy, SortDirection) switch {
-            (WishSort.Added, SortDirection.Ascending) => "Oldest first",
-            (WishSort.Added, _) => "Newest first",
-            (WishSort.Rating, SortDirection.Ascending) => "Least wanted first",
-            (WishSort.Rating, _) => "Most wanted first",
-            (WishSort.Price, SortDirection.Ascending) => "Cheapest first",
-            (WishSort.Price, _) => "Most expensive first",
+            (WishSort.Added, SortDirection.Ascending) => T("Oldest first"),
+            (WishSort.Added, _) => T("Newest first"),
+            (WishSort.Rating, SortDirection.Ascending) => T("Least wanted first"),
+            (WishSort.Rating, _) => T("Most wanted first"),
+            (WishSort.Price, SortDirection.Ascending) => T("Cheapest first"),
+            (WishSort.Price, _) => T("Most expensive first"),
             (_, SortDirection.Ascending) => "A → Z",
             _ => "Z → A"
         };
@@ -102,11 +104,11 @@ namespace Wishstar.Components.Pages {
             if (CategoryFilter is int categoryId && !_categories.Any(c => c.CategoryId == categoryId)) CategoryFilter = null;
             if (UserFilter is int userId && !_users.Any(u => u.UserId == userId)) UserFilter = null;
 
-            var vendorNames = _vendors.ToDictionary(v => v.VendorId, v => v.VendorName);
-            var categoryNames = _categories.ToDictionary(c => c.CategoryId, c => c.CategoryName);
+            var vendorNames = _vendors.ToDictionary(v => v.VendorId, v => BuiltInName(v.VendorId, v.VendorName));
+            var categoryNames = _categories.ToDictionary(c => c.CategoryId, c => BuiltInName(c.CategoryId, c.CategoryName));
             var userNames = _users.ToDictionary(u => u.UserId, u => u.Username);
             int uncategorized = WishCategory.GetUncategorized().CategoryId;
-            string unspecified = Models.Vendor.GetUnspecified().VendorName;
+            string unspecified = T(Models.Vendor.GetUnspecified().VendorName);
 
             IEnumerable<(WishItem Wish, int Index)> wishes = Database.GetWishes().Select((wish, index) => (wish, index));
 
@@ -268,12 +270,29 @@ namespace Wishstar.Components.Pages {
         private Task EditCategory() => CategoryFilter is int id ? NavigateAwayAsync($"/category/{id}?returnUrl={Uri.EscapeDataString("/wishlist")}") : Task.CompletedTask;
 
         private void ConfirmDelete(WishItem wish) {
-            _confirm.Show($"\"{wish.ItemName}\" will be removed from the wishlist. This cannot be undone.", () => {
+            _confirm.Show(T("\"{0}\" will be removed from the wishlist. This cannot be undone.", wish.ItemName), () => {
                 if (Session.IsLoggedIn) {
                     WishService.DeleteWish(wish.WishId);
                     ApplyFilters();
                 }
             });
+        }
+
+        private bool _menuOpen;
+
+        private void OnMenuKeyDown(KeyboardEventArgs e) {
+            if (e.Key == "Escape") _menuOpen = false;
+        }
+
+        private void OnLanguageChanged(ChangeEventArgs e) {
+            if (Session.User is not { } user) {
+                return;
+            }
+
+            string? language = e.Value?.ToString();
+            Database.SetLanguage(user.UserId, Text.Languages.Contains(language) ? language : null);
+            // The circuit keeps the culture it was started with: reload to apply the new language.
+            NavigationManager.NavigateTo(NavigationManager.Uri, forceLoad: true);
         }
 
         private async Task LogoutAsync() {

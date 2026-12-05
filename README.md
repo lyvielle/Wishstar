@@ -70,6 +70,11 @@ Vendors and categories can be created on-the-fly through dedicated interfaces, a
 - Edit or delete wishes when logged in (indicated by icons near each item)
 - Control wish visibility with the "Private Item" toggle
 
+### Languages
+
+The app is available in English and German. It follows the language of the device/browser; signed-in users can
+override it in the account menu (click your name in the top bar), which also holds the admin panel and logout.
+
 ### Install as an app (PWA)
 
 Wishstar can be installed from the browser ("Add to Home Screen" on iOS/Android, the install icon in desktop

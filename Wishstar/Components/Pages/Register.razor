@@ -5,22 +5,22 @@
 
 @* Rendered statically like the login page; the form is handled by js/app.js. *@
 
-<PageTitle>💫 Create account – Wishstar</PageTitle>
+<PageTitle>💫 @T("Create account") – Wishstar</PageTitle>
 
 <div class="page page-center">
     <div class="surface login-card">
         <div class="login-header">
             <div class="logo">💫 Wishstar</div>
-            <h1>@(_firstUser ? "Set up Wishstar" : "Create an account")</h1>
+            <h1>@(_firstUser ? T("Set up Wishstar") : T("Create an account"))</h1>
             @if (_firstUser)
             {
-                <p class="muted">You are the first one here, so this account becomes the admin.</p>
+                <p class="muted">@T("You are the first one here, so this account becomes the admin.")</p>
             }
         </div>
 
         <div class="alert alert-info" data-auth-done role="status" hidden>
             <i class="fas fa-hourglass-half" aria-hidden="true"></i>
-            <span>Your account was created. An admin needs to approve it before you can sign in.</span>
+            <span>@T("Your account was created. An admin needs to approve it before you can sign in.")</span>
         </div>
 
         <form class="form" data-auth-form="/api/register" method="post" action="/register" novalidate>
@@ -29,7 +29,7 @@
             @if (!_firstUser)
             {
                 <div class="field">
-                    <label for="invite-code">Invite code</label>
+                    <label for="invite-code">@T("Invite code")</label>
                     <input id="invite-code" name="inviteCode" class="input input-code" type="text" autocomplete="off"
                            autocapitalize="characters" spellcheck="false" maxlength="@RegistrationService.CodeLength"
                            placeholder="ABC12" value="@Code" required autofocus />
@@ -37,37 +37,37 @@
             }
 
             <div class="field">
-                <label for="username">Name</label>
+                <label for="username">@T("Name")</label>
                 <input id="username" name="username" class="input" type="text" autocomplete="nickname"
-                       maxlength="@RegistrationService.MaxUsernameLength" placeholder="How others see you" required />
+                       maxlength="@RegistrationService.MaxUsernameLength" placeholder="@T("How others see you")" required />
             </div>
 
             <div class="field">
-                <label for="email">Email</label>
+                <label for="email">@T("Email")</label>
                 <input id="email" name="email" class="input" type="email" autocomplete="username" inputmode="email"
-                       placeholder="you@example.com" required />
+                       placeholder="@T("you@example.com")" required />
             </div>
 
             <div class="field">
-                <label for="password">Password</label>
+                <label for="password">@T("Password")</label>
                 <input id="password" name="password" class="input" type="password" autocomplete="new-password"
-                       minlength="@RegistrationService.MinPasswordLength" placeholder="At least @RegistrationService.MinPasswordLength characters" required />
+                       minlength="@RegistrationService.MinPasswordLength" placeholder="@T("At least {0} characters", RegistrationService.MinPasswordLength)" required />
             </div>
 
             <div class="field">
-                <label for="password-confirm">Repeat password</label>
+                <label for="password-confirm">@T("Repeat password")</label>
                 <input id="password-confirm" name="passwordConfirm" class="input" type="password" autocomplete="new-password"
-                       placeholder="Same password again" required />
+                       placeholder="@T("Same password again")" required />
             </div>
 
             <button type="submit" class="btn btn-primary btn-block">
                 <i class="fas fa-user-plus" aria-hidden="true"></i>
-                <span>Create account</span>
+                <span>@T("Create account")</span>
             </button>
         </form>
 
         <a class="link-btn login-back" href="/login">
-            <i class="fas fa-arrow-left" aria-hidden="true"></i> Back to sign in
+            <i class="fas fa-arrow-left" aria-hidden="true"></i> @T("Back to sign in")
         </a>
     </div>
 </div>

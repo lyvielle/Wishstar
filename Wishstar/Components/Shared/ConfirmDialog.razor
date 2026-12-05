@@ -5,7 +5,7 @@
             <h2 id="dialog-title">@Title</h2>
             <p>@Message</p>
             <div class="dialog-actions">
-                <button type="button" class="btn btn-ghost" @onclick="CancelAsync" disabled="@_busy">Cancel</button>
+                <button type="button" class="btn btn-ghost" @onclick="CancelAsync" disabled="@_busy">@T("Cancel")</button>
                 <button type="button" class="btn btn-danger" @onclick="ConfirmAsync" disabled="@_busy">
                     @if (_busy)
                     {
@@ -19,8 +19,8 @@
 }
 
 @code {
-    [Parameter] public string Title { get; set; } = "Are you sure?";
-    [Parameter] public string ConfirmText { get; set; } = "Delete";
+    [Parameter] public string Title { get; set; } = T("Are you sure?");
+    [Parameter] public string ConfirmText { get; set; } = T("Delete");
 
     public bool IsOpen { get; private set; }
     private string Message { get; set; } = string.Empty;

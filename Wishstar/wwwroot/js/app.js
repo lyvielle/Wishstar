@@ -3,6 +3,9 @@
 (() => {
     'use strict';
 
+    // UI language is set on <html lang> by the server (user setting or browser language).
+    const t = (en, de) => document.documentElement.lang === 'de' ? de : en;
+
     // ------------------------------------------------------------------ storage
     const storage = {
         get(key) {
@@ -116,7 +119,7 @@
         if (!file) return { ok: false, data: null, error: null };
         if (file.type && !file.type.startsWith('image/')) {
             input.value = '';
-            return { ok: false, data: null, error: 'Please choose an image file.' };
+            return { ok: false, data: null, error: t('Please choose an image file.', 'Bitte eine Bilddatei wählen.') };
         }
 
         try {
@@ -126,15 +129,15 @@
             const response = await fetch(url, { method: 'POST', body: form, credentials: 'same-origin' });
             if (!response.ok) {
                 const message = response.status === 401
-                    ? 'Your session has expired. Please log in again.'
+                    ? t('Your session has expired. Please log in again.', 'Sitzung abgelaufen. Bitte neu anmelden.')
                     : response.status === 429
-                        ? 'Too many uploads in a short time. Please wait a moment.'
+                        ? t('Too many uploads in a short time. Please wait a moment.', 'Zu viele Uploads auf einmal. Bitte kurz warten.')
                         : (await response.text()) || failureMessage;
                 return { ok: false, data: null, error: message.replace(/^"|"$/g, '') };
             }
             return { ok: true, data: await response.json(), error: null };
         } catch {
-            return { ok: false, data: null, error: failureMessage + ' Check your connection and try again.' };
+            return { ok: false, data: null, error: failureMessage + t(' Check your connection and try again.', ' Bitte Verbindung prüfen und nochmal versuchen.') };
         } finally {
             input.value = '';
         }
@@ -142,13 +145,13 @@
 
     const upload = {
         async fromInput(input) {
-            const result = await postImage(input, '/api/icon/upload', MAX_DIMENSION, 2_500_000, 'The photo could not be uploaded.');
+            const result = await postImage(input, '/api/icon/upload', MAX_DIMENSION, 2_500_000, t('The photo could not be uploaded.', 'Das Foto konnte nicht hochgeladen werden.'));
             return { ok: result.ok, fileName: result.data && result.data.fileName, error: result.error };
         },
 
         /** Sends a shop screenshot for import. Kept large (small print must stay readable for OCR). */
         async screenshotFromInput(input) {
-            const result = await postImage(input, '/api/import/screenshot', 2560, 8_000_000, 'The screenshot could not be read.');
+            const result = await postImage(input, '/api/import/screenshot', 2560, 8_000_000, t('The screenshot could not be read.', 'Der Screenshot konnte nicht gelesen werden.'));
             const data = result.data || {};
             return {
                 ok: result.ok, error: result.error,
@@ -230,7 +233,7 @@
         const error = form.querySelector('[data-auth-error]');
         const original = button.innerHTML;
         button.disabled = true;
-        button.innerHTML = '<i class="fas fa-circle-notch fa-spin" aria-hidden="true"></i> <span>Please wait…</span>';
+        button.innerHTML = '<i class="fas fa-circle-notch fa-spin" aria-hidden="true"></i> <span>' + t('Please wait…', 'Bitte warten…') + '</span>';
         error.hidden = true;
 
         try {
@@ -256,10 +259,10 @@
             }
 
             error.textContent = response.status === 429
-                ? 'Too many attempts. Please wait a few minutes and try again.'
-                : ((await response.text()).replace(/^"|"$/g, '') || 'Something went wrong. Please try again.');
+                ? t('Too many attempts. Please wait a few minutes and try again.', 'Zu viele Versuche. Bitte ein paar Minuten warten.')
+                : ((await response.text()).replace(/^"|"$/g, '') || t('Something went wrong. Please try again.', 'Etwas ist schiefgelaufen. Bitte nochmal versuchen.'));
         } catch {
-            error.textContent = 'Could not reach the server. Check your connection and try again.';
+            error.textContent = t('Could not reach the server. Check your connection and try again.', 'Server nicht erreichbar. Bitte Verbindung prüfen.');
         }
 
         error.hidden = false;
@@ -296,7 +299,7 @@
             reconnectToast.classList.toggle('is-visible', reconnectState === 'show' || reconnectState === 'retrying' || reconnectState === 'failed');
             reconnectToast.classList.toggle('is-failed', reconnectState === 'failed');
             const text = reconnectToast.querySelector('.reconnect-text');
-            if (text) text.textContent = reconnectState === 'failed' ? 'Connection lost – tap to retry' : 'Reconnecting…';
+            if (text) text.textContent = reconnectState === 'failed' ? t('Connection lost – tap to retry', 'Verbindung weg – tippen zum Wiederholen') : t('Reconnecting…', 'Verbinde neu…');
 
             if (reconnectState === 'rejected') {
                 scroll.save();

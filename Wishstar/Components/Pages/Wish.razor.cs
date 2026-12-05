@@ -3,6 +3,7 @@ using Microsoft.JSInterop;
 using Wishstar.Components.Shared;
 using Wishstar.Models;
 using Wishstar.Services;
+using static Wishstar.Services.Text;
 
 namespace Wishstar.Components.Pages {
     public partial class Wish {
@@ -151,9 +152,9 @@ namespace Wishstar.Components.Pages {
 
                 if (!string.IsNullOrWhiteSpace(result.Name)) {
                     _wish.ItemName = result.Name;
-                    filled.Add("name");
+                    filled.Add(T("name"));
                 } else {
-                    missing.Add("name");
+                    missing.Add(T("name"));
                 }
 
                 // Keep the complete shop title, it often holds details like size or color.
@@ -169,9 +170,9 @@ namespace Wishstar.Components.Pages {
                         Currency = currency;
                     }
 
-                    filled.Add("price");
+                    filled.Add(T("price"));
                 } else {
-                    missing.Add("price");
+                    missing.Add(T("price"));
                 }
 
                 if (!string.IsNullOrEmpty(result.FileName)) {
@@ -181,25 +182,25 @@ namespace Wishstar.Components.Pages {
 
                     _wish.ImageName = result.FileName;
                     _uploadedImages.Add(result.FileName);
-                    filled.Add("photo");
+                    filled.Add(T("photo"));
                 } else {
-                    missing.Add("photo");
+                    missing.Add(T("photo"));
                 }
 
                 _importNotice = filled.Count == 0
-                    ? "Nothing could be recognized in this screenshot. Please fill in the wish manually."
-                    : $"Filled in {JoinList(filled)} from the screenshot. Please check {(filled.Count == 1 ? "it" : "them")}"
-                        + (missing.Count > 0 ? $" and add the {JoinList(missing)}" : string.Empty)
-                        + ", then add the product link.";
+                    ? T("Nothing could be recognized in this screenshot. Please fill in the wish manually.")
+                    : T(filled.Count == 1 ? "Filled in {0} from the screenshot. Please check it" : "Filled in {0} from the screenshot. Please check them", JoinList(filled))
+                        + (missing.Count > 0 ? T(" and add the {0}", JoinList(missing)) : string.Empty)
+                        + T(", then add the product link.");
             } catch (Exception ex) when (ex is JSException or TaskCanceledException) {
-                _error = "The screenshot could not be read. Please try again.";
+                _error = T("The screenshot could not be read. Please try again.");
             } finally {
                 _importing = false;
             }
         }
 
         private static string JoinList(List<string> items) {
-            return items.Count <= 1 ? string.Join(string.Empty, items) : $"{string.Join(", ", items[..^1])} and {items[^1]}";
+            return items.Count <= 1 ? string.Join(string.Empty, items) : $"{string.Join(", ", items[..^1])} {T("and")} {items[^1]}";
         }
 
         private void OnCurrencyChanged(ChangeEventArgs e) {
@@ -233,7 +234,7 @@ namespace Wishstar.Components.Pages {
                     _error = result.Error;
                 }
             } catch (Exception ex) when (ex is JSException or TaskCanceledException) {
-                _error = "The photo could not be uploaded. Please try again.";
+                _error = T("The photo could not be uploaded. Please try again.");
             } finally {
                 _uploading = false;
             }
@@ -268,7 +269,7 @@ namespace Wishstar.Components.Pages {
                 return;
             }
 
-            _confirm.Show($"\"{_wish.ItemName}\" will be removed from the wishlist. This cannot be undone.", async () => {
+            _confirm.Show(T("\"{0}\" will be removed from the wishlist. This cannot be undone.", _wish.ItemName), async () => {
                 var result = WishService.DeleteWish(_wish.WishId);
                 if (!result.Success) {
                     _error = result.Error;

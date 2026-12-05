@@ -4,6 +4,8 @@ using Wishstar.Extensions;
 using Wishstar.Models;
 using Wishstar.Services;
 
+using static Wishstar.Services.Text;
+
 namespace Wishstar.Controllers {
     [ApiController]
     [Route("/api/icon")]
@@ -16,15 +18,15 @@ namespace Wishstar.Controllers {
         [EnableRateLimiting(RateLimitPolicies.Upload)]
         public async Task<IActionResult> Upload([FromForm] IFormFile file, CancellationToken cancellationToken) {
             if (!Request.TryValidateLogin(out _, out User? user) || user == null) {
-                return Unauthorized("You must be logged in to upload an image.");
+                return Unauthorized(T("You must be logged in to upload an image."));
             }
 
             if (file == null || file.Length == 0) {
-                return BadRequest("No file uploaded.");
+                return BadRequest(T("No file uploaded."));
             }
 
             if (file.Length > ImageStore.MaxUploadBytes) {
-                return BadRequest("The image is too large (max. 25 MB).");
+                return BadRequest(T("The image is too large (max. 25 MB)."));
             }
 
             try {
@@ -37,7 +39,7 @@ namespace Wishstar.Controllers {
                 return BadRequest(ex.Message);
             } catch (Exception ex) when (ex is not OperationCanceledException) {
                 _Logger.LogError(ex, "Unable to process uploaded image");
-                return StatusCode(StatusCodes.Status500InternalServerError, "The image could not be processed.");
+                return StatusCode(StatusCodes.Status500InternalServerError, T("The image could not be processed."));
             }
         }
 

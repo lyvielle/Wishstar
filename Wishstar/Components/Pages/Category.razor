@@ -5,22 +5,22 @@
 @inject UserSession Session
 @inject WishDraftStore Drafts
 
-<PageTitle>💫 @(IsEdit ? "Edit category" : "New category") – Wishstar</PageTitle>
+<PageTitle>💫 @(IsEdit ? T("Edit category") : T("New category")) – Wishstar</PageTitle>
 
 @if (_category != null)
 {
-    <FormPage Title="@(IsEdit ? "Edit category" : "New category")" Error="@_error" OnBack="GoBackAsync">
+    <FormPage Title="@(IsEdit ? T("Edit category") : T("New category"))" Error="@_error" OnBack="GoBackAsync">
         <form class="form" data-no-native-submit @onsubmit="SaveAsync" novalidate>
             <div class="field">
-                <label for="category-name">Name <span class="required" aria-hidden="true">*</span></label>
+                <label for="category-name">@T("Name") <span class="required" aria-hidden="true">*</span></label>
                 <input id="category-name" class="input" type="text" required maxlength="@WishService.MaxNameLength"
-                       placeholder="e.g. Books" @bind="_category.CategoryName" />
+                       placeholder="@T("e.g. Books")" @bind="_category.CategoryName" />
             </div>
 
             <div class="field">
-                <label for="category-description">Description</label>
+                <label for="category-description">@T("Description")</label>
                 <input id="category-description" class="input" type="text" maxlength="@WishService.MaxDescriptionLength"
-                       placeholder="Optional" @bind="_category.CategoryDescription" />
+                       placeholder="@T("Optional")" @bind="_category.CategoryDescription" />
             </div>
 
             <div class="form-actions">
@@ -28,25 +28,25 @@
                 {
                     <button type="button" class="btn btn-danger-soft" @onclick="ConfirmDelete" disabled="@_saving">
                         <i class="fas fa-trash" aria-hidden="true"></i>
-                        <span>Delete</span>
+                        <span>@T("Delete")</span>
                     </button>
                 }
                 <span class="spacer"></span>
-                <button type="button" class="btn btn-ghost" @onclick="GoBackAsync" disabled="@_saving">Cancel</button>
+                <button type="button" class="btn btn-ghost" @onclick="GoBackAsync" disabled="@_saving">@T("Cancel")</button>
                 <button type="submit" class="btn btn-primary" disabled="@_saving">
                     <i class="fas @(_saving ? "fa-circle-notch fa-spin" : "fa-check")" aria-hidden="true"></i>
-                    <span>@(IsEdit ? "Save category" : "Add category")</span>
+                    <span>@(IsEdit ? T("Save category") : T("Add category"))</span>
                 </button>
             </div>
         </form>
     </FormPage>
 
-    <ConfirmDialog @ref="_confirm" Title="Delete category?" />
+    <ConfirmDialog @ref="_confirm" Title="@T("Delete category?")" />
 }
 else if (_notFound)
 {
-    <FormPage Title="Category not found" OnBack="GoBackAsync">
-        <p class="muted">This category doesn't exist anymore.</p>
+    <FormPage Title="@T("Category not found")" OnBack="GoBackAsync">
+        <p class="muted">@T("This category doesn't exist anymore.")</p>
     </FormPage>
 }
 
@@ -118,7 +118,7 @@ else if (_notFound)
             return;
         }
 
-        _confirm.Show($"\"{_category.CategoryName}\" will be deleted. Its wishes are moved to \"Uncategorized\".", async () =>
+        _confirm.Show(T("\"{0}\" will be deleted. Its wishes are moved to \"Uncategorized\".", _category.CategoryName), async () =>
         {
             var result = WishService.DeleteCategory(_category.CategoryId);
             if (!result.Success)

@@ -1,9 +1,11 @@
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.Localization;
 using Wishstar;
 using Wishstar.Components;
 using Wishstar.Controllers;
+using Wishstar.Extensions;
 using Wishstar.Services;
 
 // `dotnet Wishstar.dll hash-password <password>` prints a hash for the "Token" field in users.json.
@@ -119,6 +121,14 @@ app.Use(async (context, next) => {
     }
 
     await next();
+});
+
+// English or German: the user's own choice first, then the browser's Accept-Language. The interactive
+// circuit keeps the culture of the request that started it, so changing the language reloads the page.
+app.UseRequestLocalization(options => {
+    options.SetDefaultCulture(Text.Languages[0]).AddSupportedCultures(Text.Languages).AddSupportedUICultures(Text.Languages);
+    options.RequestCultureProviders.Insert(0, new CustomRequestCultureProvider(context =>
+        Task.FromResult(context.Request.GetCurrentUser()?.Language is { } language ? new ProviderCultureResult(language) : null)));
 });
 
 app.UseRateLimiter();

@@ -3,6 +3,8 @@ using System.Security.Cryptography;
 using Wishstar.Configs;
 using Wishstar.Models;
 
+using static Wishstar.Services.Text;
+
 namespace Wishstar.Services {
     public readonly record struct RegistrationResult(bool Success, string? Error, User? User);
 
@@ -75,15 +77,15 @@ namespace Wishstar.Services {
             string code = (inviteCode ?? string.Empty).Trim().ToUpperInvariant();
 
             if (username.Length == 0 || username.Length > MaxUsernameLength) {
-                return Fail($"Please enter a name (up to {MaxUsernameLength} characters).");
+                return Fail(T("Please enter a name (up to {0} characters).", MaxUsernameLength));
             }
 
             if (email.Length > MaxEmailLength || !MailAddress.TryCreate(email, out _)) {
-                return Fail("Please enter a valid email address.");
+                return Fail(T("Please enter a valid email address."));
             }
 
             if (string.IsNullOrEmpty(password) || password.Length < MinPasswordLength) {
-                return Fail($"The password must be at least {MinPasswordLength} characters long.");
+                return Fail(T("The password must be at least {0} characters long.", MinPasswordLength));
             }
 
             // Hash outside the lock: it takes a moment.
@@ -92,11 +94,11 @@ namespace Wishstar.Services {
             lock (_Sync) {
                 bool first = IsFirstUser;
                 if (!first && !Config.InviteCodes.Contains(code)) {
-                    return Fail("This invite code is not valid (anymore).");
+                    return Fail(T("This invite code is not valid (anymore)."));
                 }
 
                 if (Db.GetUserByEmail(email) != null) {
-                    return Fail("An account with this email address already exists.");
+                    return Fail(T("An account with this email address already exists."));
                 }
 
                 var user = new User(IdGenerator.GetNumericalId(), username, email, hash, CurrencyType.EUR);

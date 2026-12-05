@@ -11,7 +11,7 @@
 }
 else
 {
-    <div class="stars stars-input @Class" role="radiogroup" aria-label="How much is this wished for?">
+    <div class="stars stars-input @Class" role="radiogroup" aria-label="@T("How much is this wished for?")">
         @for (int i = 1; i <= WishItem.MaxRating; i++)
         {
             int star = i;
@@ -40,18 +40,18 @@ else
     private bool ReadOnly => !ValueChanged.HasDelegate;
     private int? _hover;
 
-    private string Label => Value > 0 ? $"Wished for: {Value} of {WishItem.MaxRating} stars" : "Not rated";
+    private string Label => Value > 0 ? T("Wished for: {0} of {1} stars", Value, WishItem.MaxRating) : T("Not rated");
 
     private string Caption => (_hover ?? Value) switch {
-        1 => "Nice to have",
-        2 => "Would like it",
-        3 => "Really want it",
-        4 => "Want it a lot",
-        5 => "Dream wish!",
-        _ => "Not rated"
+        1 => T("Nice to have"),
+        2 => T("Would like it"),
+        3 => T("Really want it"),
+        4 => T("Want it a lot"),
+        5 => T("Dream wish!"),
+        _ => T("Not rated")
     };
 
-    private static string StarLabel(int star) => star == 1 ? "1 star" : $"{star} stars";
+    private static string StarLabel(int star) => star == 1 ? T("1 star") : T("{0} stars", star);
 
     private async Task SetAsync(int star)
     {

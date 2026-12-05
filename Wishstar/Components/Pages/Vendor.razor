@@ -5,20 +5,20 @@
 @inject UserSession Session
 @inject WishDraftStore Drafts
 
-<PageTitle>💫 @(IsEdit ? "Edit vendor" : "New vendor") – Wishstar</PageTitle>
+<PageTitle>💫 @(IsEdit ? T("Edit vendor") : T("New vendor")) – Wishstar</PageTitle>
 
 @if (_vendor != null)
 {
-    <FormPage Title="@(IsEdit ? "Edit vendor" : "New vendor")" Error="@_error" OnBack="GoBackAsync">
+    <FormPage Title="@(IsEdit ? T("Edit vendor") : T("New vendor"))" Error="@_error" OnBack="GoBackAsync">
         <form class="form" data-no-native-submit @onsubmit="SaveAsync" novalidate>
             <div class="field">
-                <label for="vendor-name">Name <span class="required" aria-hidden="true">*</span></label>
+                <label for="vendor-name">@T("Name") <span class="required" aria-hidden="true">*</span></label>
                 <input id="vendor-name" class="input" type="text" required maxlength="@WishService.MaxNameLength"
-                       placeholder="e.g. Etsy" @bind="_vendor.VendorName" />
+                       placeholder="@T("e.g. Etsy")" @bind="_vendor.VendorName" />
             </div>
 
             <div class="field">
-                <label for="vendor-url">Website <span class="required" aria-hidden="true">*</span></label>
+                <label for="vendor-url">@T("Website") <span class="required" aria-hidden="true">*</span></label>
                 <input id="vendor-url" class="input" type="url" inputmode="url" required
                        placeholder="https://example.com" @bind="_vendor.Website" />
             </div>
@@ -28,25 +28,25 @@
                 {
                     <button type="button" class="btn btn-danger-soft" @onclick="ConfirmDelete" disabled="@_saving">
                         <i class="fas fa-trash" aria-hidden="true"></i>
-                        <span>Delete</span>
+                        <span>@T("Delete")</span>
                     </button>
                 }
                 <span class="spacer"></span>
-                <button type="button" class="btn btn-ghost" @onclick="GoBackAsync" disabled="@_saving">Cancel</button>
+                <button type="button" class="btn btn-ghost" @onclick="GoBackAsync" disabled="@_saving">@T("Cancel")</button>
                 <button type="submit" class="btn btn-primary" disabled="@_saving">
                     <i class="fas @(_saving ? "fa-circle-notch fa-spin" : "fa-check")" aria-hidden="true"></i>
-                    <span>@(IsEdit ? "Save vendor" : "Add vendor")</span>
+                    <span>@(IsEdit ? T("Save vendor") : T("Add vendor"))</span>
                 </button>
             </div>
         </form>
     </FormPage>
 
-    <ConfirmDialog @ref="_confirm" Title="Delete vendor?" />
+    <ConfirmDialog @ref="_confirm" Title="@T("Delete vendor?")" />
 }
 else if (_notFound)
 {
-    <FormPage Title="Vendor not found" OnBack="GoBackAsync">
-        <p class="muted">This vendor doesn't exist anymore.</p>
+    <FormPage Title="@T("Vendor not found")" OnBack="GoBackAsync">
+        <p class="muted">@T("This vendor doesn't exist anymore.")</p>
     </FormPage>
 }
 
@@ -118,7 +118,7 @@ else if (_notFound)
             return;
         }
 
-        _confirm.Show($"\"{_vendor.VendorName}\" will be deleted. Its wishes keep existing without a vendor.", async () =>
+        _confirm.Show(T("\"{0}\" will be deleted. Its wishes keep existing without a vendor.", _vendor.VendorName), async () =>
         {
             var result = WishService.DeleteVendor(_vendor.VendorId);
             if (!result.Success)

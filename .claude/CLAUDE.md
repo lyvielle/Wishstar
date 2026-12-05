@@ -11,6 +11,9 @@ Blazor Server wishlist app (.NET), deployed with `docker compose up -d --build`.
 - Accounts: `User.IsAdmin` / `IsApproved` in `users.json`; invite codes + "require approval" and "private server" flags in `registration.json`
   (`RegistrationService`). `/register` and `/login` are static pages posting via the `data-auth-form` handler in app.js;
   `/admin` is the admin panel. Unapproved users are rejected in `AuthTokens.TryValidate`.
+- Languages: English/German via `Text.T("English text")` (`Services/Text.cs`, English is the key, German dictionary;
+  `@using static` in razor). Culture = `User.Language` or Accept-Language (`UseRequestLocalization` in Program.cs); JS uses
+  `t(en, de)` keyed on `<html lang>`. Keep German about as long as the English. Account menu (language, admin, logout) is in Home.razor.
 - Data lives in `$DATA_DIR` on the host (compose volume, default `/srv/wishstar/data`) (`content/cfg/*.json`). Config is cached in memory and rewritten on
   save, so manual JSON edits must be done with the container stopped.
 

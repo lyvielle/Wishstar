@@ -198,6 +198,15 @@ namespace Wishstar {
             }
         }
 
+        public void SetLanguage(int userId, string? language) {
+            lock (_Sync) {
+                var user = _UserConfig.Users.FirstOrDefault(u => u.UserId == userId)
+                    ?? throw new InvalidOperationException("User not found");
+                user.Language = language;
+                _UserConfig.Save();
+            }
+        }
+
         public void SetApproved(int userId, bool approved) {
             lock (_Sync) {
                 var user = _UserConfig.Users.FirstOrDefault(u => u.UserId == userId)

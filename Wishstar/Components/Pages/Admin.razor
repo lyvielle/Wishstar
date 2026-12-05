@@ -3,19 +3,19 @@
 @inject IJSRuntime JS
 @inject UserSession Session
 
-<PageTitle>💫 Admin – Wishstar</PageTitle>
+<PageTitle>💫 @T("Admin") – Wishstar</PageTitle>
 
 @if (Session.User is { IsAdmin: true })
 {
-    <FormPage Title="Admin" Error="@_error" OnBack="GoBackAsync">
+    <FormPage Title="@T("Admin")" Error="@_error" OnBack="GoBackAsync">
         <section class="admin-section">
             <div class="field field-switch">
                 <label class="switch">
                     <input type="checkbox" checked="@RegistrationService.PrivateServer" @onchange="OnPrivateServerChanged" />
                     <span class="switch-track" aria-hidden="true"></span>
                     <span>
-                        <strong>Private server</strong>
-                        <small>Only signed-in users can see the wishlist; visitors are sent to the login page</small>
+                        <strong>@T("Private server")</strong>
+                        <small>@T("Only signed-in users can see the wishlist; visitors are sent to the login page")</small>
                     </span>
                 </label>
             </div>
@@ -24,8 +24,8 @@
                     <input type="checkbox" checked="@RegistrationService.RequireApproval" @onchange="OnRequireApprovalChanged" />
                     <span class="switch-track" aria-hidden="true"></span>
                     <span>
-                        <strong>Approve new accounts</strong>
-                        <small>New accounts can only sign in after you approve them</small>
+                        <strong>@T("Approve new accounts")</strong>
+                        <small>@T("New accounts can only sign in after you approve them")</small>
                     </span>
                 </label>
             </div>
@@ -34,7 +34,7 @@
         @if (_pending.Length > 0)
         {
             <section class="admin-section" aria-labelledby="pending-title">
-                <h2 id="pending-title">Waiting for approval</h2>
+                <h2 id="pending-title">@T("Waiting for approval")</h2>
                 <ul class="admin-list">
                     @foreach (var user in _pending)
                     {
@@ -43,10 +43,10 @@
                                 <strong>@user.Username</strong>
                                 <small class="muted">@user.Email</small>
                             </span>
-                            <button type="button" class="btn btn-ghost" @onclick="() => Decline(user)">Decline</button>
+                            <button type="button" class="btn btn-ghost" @onclick="() => Decline(user)">@T("Decline")</button>
                             <button type="button" class="btn btn-primary" @onclick="() => Approve(user)">
                                 <i class="fas fa-check" aria-hidden="true"></i>
-                                <span>Approve</span>
+                                <span>@T("Approve")</span>
                             </button>
                         </li>
                     }
@@ -55,8 +55,8 @@
         }
 
         <section class="admin-section" aria-labelledby="codes-title">
-            <h2 id="codes-title">Invite codes</h2>
-            <p class="muted">Each code works for one new account. Share it, then they sign up at <strong>/register</strong>.</p>
+            <h2 id="codes-title">@T("Invite codes")</h2>
+            <p class="muted">@T("Each code works for one new account. Share it, then they sign up at") <strong>/register</strong>.</p>
             @if (_codes.Length > 0)
             {
                 <ul class="admin-list">
@@ -66,9 +66,9 @@
                             <code class="invite-code">@invite</code>
                             <button type="button" class="btn btn-soft" @onclick="() => CopyAsync(invite)">
                                 <i class="fas @(_copied == invite ? "fa-check" : "fa-copy")" aria-hidden="true"></i>
-                                <span>@(_copied == invite ? "Copied" : "Copy")</span>
+                                <span>@(_copied == invite ? T("Copied") : T("Copy"))</span>
                             </button>
-                            <button type="button" class="btn btn-ghost btn-icon" title="Delete code" aria-label="@($"Delete code {invite}")"
+                            <button type="button" class="btn btn-ghost btn-icon" title="@T("Delete code")" aria-label="@T("Delete code {0}", invite)"
                                     @onclick="() => DeleteCode(invite)">
                                 <i class="fas fa-trash" aria-hidden="true"></i>
                             </button>
@@ -78,7 +78,7 @@
             }
             <button type="button" class="btn btn-soft" @onclick="CreateCode">
                 <i class="fas fa-plus" aria-hidden="true"></i>
-                <span>New invite code</span>
+                <span>@T("New invite code")</span>
             </button>
         </section>
     </FormPage>
@@ -164,7 +164,7 @@
         }
         catch (JSException)
         {
-            _error = "Copying is not allowed here. Please select the code and copy it by hand.";
+            _error = T("Copying is not allowed here. Please select the code and copy it by hand.");
         }
     }
 

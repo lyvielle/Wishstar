@@ -4,6 +4,8 @@ using Wishstar.Extensions;
 using Wishstar.Models;
 using Wishstar.Services;
 
+using static Wishstar.Services.Text;
+
 namespace Wishstar.Controllers {
     [ApiController]
     [Route("/api")]
@@ -20,7 +22,7 @@ namespace Wishstar.Controllers {
             }
 
             if (string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrWhiteSpace(request.Password)) {
-                return BadRequest("Email and password are required");
+                return BadRequest(T("Email and password are required"));
             }
 
             var database = WishDatabase.Load();
@@ -28,16 +30,16 @@ namespace Wishstar.Controllers {
             if (user == null) {
                 PasswordHasher.SimulateVerify();
                 _Logger.LogWarning("Failed login attempt (unknown email) from {Ip}", HttpContext.Connection.RemoteIpAddress);
-                return Unauthorized("Invalid email or password");
+                return Unauthorized(T("Invalid email or password"));
             }
 
             if (!PasswordHasher.Verify(request.Password, user.Token, out bool needsRehash)) {
                 _Logger.LogWarning("Failed login attempt for user {UserId} from {Ip}", user.UserId, HttpContext.Connection.RemoteIpAddress);
-                return Unauthorized("Invalid email or password");
+                return Unauthorized(T("Invalid email or password"));
             }
 
             if (!user.IsApproved) {
-                return StatusCode(StatusCodes.Status403Forbidden, "Your account is waiting for approval by an admin.");
+                return StatusCode(StatusCodes.Status403Forbidden, T("Your account is waiting for approval by an admin."));
             }
 
             if (needsRehash) {
@@ -58,7 +60,7 @@ namespace Wishstar.Controllers {
         [EnableRateLimiting(RateLimitPolicies.Login)]
         public IActionResult Register([FromBody] RegisterRequest request) {
             if (request.Password != request.PasswordConfirm) {
-                return BadRequest("The passwords don't match.");
+                return BadRequest(T("The passwords don't match."));
             }
 
             var result = RegistrationService.Register(request.InviteCode, request.Username, request.Email, request.Password);

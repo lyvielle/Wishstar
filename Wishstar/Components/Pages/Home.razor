@@ -10,10 +10,10 @@
 <div class="page">
     <div class="surface">
         <header class="app-header">
-            <a class="logo" href="/wishlist" aria-label="Wishstar home">💫 Wishstar</a>
+            <a class="logo" href="/wishlist" aria-label="@T("Wishstar home")">💫 Wishstar</a>
             <div class="header-actions">
                 <ThemeToggle />
-                <label class="visually-hidden" for="currency">Currency</label>
+                <label class="visually-hidden" for="currency">@T("Currency")</label>
                 <select id="currency" class="select select-compact" value="@DisplayCurrency" @onchange="OnCurrencyChangedAsync">
                     @foreach (var currency in CurrencyDescriptor.GetAllCurrencies())
                     {
@@ -22,25 +22,45 @@
                 </select>
                 @if (Session.User is { } currentUser)
                 {
-                    <span class="header-user" title="Logged in as @currentUser.Username">
-                        <i class="fas fa-circle-user" aria-hidden="true"></i>
-                        <span>@currentUser.Username</span>
-                    </span>
-                    @if (currentUser.IsAdmin)
-                    {
-                        <a class="btn btn-ghost btn-icon" href="/admin" title="Admin" aria-label="Admin">
-                            <i class="fas fa-user-shield" aria-hidden="true"></i>
-                        </a>
-                    }
-                    <button type="button" class="btn btn-ghost btn-icon" title="Log out" aria-label="Log out" @onclick="LogoutAsync">
-                        <i class="fas fa-arrow-right-from-bracket" aria-hidden="true"></i>
-                    </button>
+                    <div class="user-menu">
+                        <button type="button" class="btn btn-ghost header-user" aria-expanded="@(_menuOpen ? "true" : "false")"
+                                aria-controls="user-menu" aria-label="@T("Account menu")" @onclick="() => _menuOpen = !_menuOpen">
+                            <i class="fas fa-circle-user" aria-hidden="true"></i>
+                            <span>@currentUser.Username</span>
+                            <i class="fas fa-chevron-down user-menu-caret" aria-hidden="true"></i>
+                        </button>
+                        @if (_menuOpen)
+                        {
+                            <div class="user-menu-backdrop" @onclick="() => _menuOpen = false"></div>
+                            <div id="user-menu" class="user-menu-panel" @onkeydown="OnMenuKeyDown">
+                                <div class="field">
+                                    <label for="language">@T("Language")</label>
+                                    <select id="language" class="select" value="@(currentUser.Language ?? string.Empty)" @onchange="OnLanguageChanged">
+                                        <option value="">@T("Automatic")</option>
+                                        <option value="en">English</option>
+                                        <option value="de">Deutsch</option>
+                                    </select>
+                                </div>
+                                @if (currentUser.IsAdmin)
+                                {
+                                    <a class="user-menu-item" href="/admin">
+                                        <i class="fas fa-user-shield" aria-hidden="true"></i>
+                                        <span>@T("Admin")</span>
+                                    </a>
+                                }
+                                <button type="button" class="user-menu-item" @onclick="LogoutAsync">
+                                    <i class="fas fa-arrow-right-from-bracket" aria-hidden="true"></i>
+                                    <span>@T("Log out")</span>
+                                </button>
+                            </div>
+                        }
+                    </div>
                 }
                 else
                 {
                     <a class="btn btn-soft" href="/login" data-enhance-nav="false">
                         <i class="fas fa-right-to-bracket" aria-hidden="true"></i>
-                        <span>Login</span>
+                        <span>@T("Login")</span>
                     </a>
                 }
             </div>
@@ -49,13 +69,13 @@
         <section class="toolbar" aria-label="Search and filters">
             <div class="toolbar-search">
                 <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
-                <input type="search" class="input" placeholder="Search wishes…" aria-label="Search wishes"
+                <input type="search" class="input" placeholder="@T("Search wishes…")" aria-label="@T("Search wishes…")"
                        @bind="SearchText" @bind:event="oninput" @bind:after="ApplyFiltersAndSaveAsync" />
                 <button type="button" class="btn btn-soft btn-filters @(_filtersOpen ? "is-open" : null)"
                         aria-expanded="@(_filtersOpen ? "true" : "false")" aria-controls="filters"
                         @onclick="() => _filtersOpen = !_filtersOpen">
                     <i class="fas fa-sliders" aria-hidden="true"></i>
-                    <span>Filters</span>
+                    <span>@T("Filters")</span>
                     @if (ActiveFilterCount > 0)
                     {
                         <span class="pill">@ActiveFilterCount</span>
@@ -65,9 +85,9 @@
 
             <div id="filters" class="toolbar-filters @(_filtersOpen ? "is-open" : null)">
                 <div class="filter">
-                    <label for="filter-user">Wished by</label>
+                    <label for="filter-user">@T("Wished by")</label>
                     <select id="filter-user" class="select" @bind="UserFilter" @bind:after="ApplyFiltersAndSaveAsync">
-                        <option value="">Everyone</option>
+                        <option value="">@T("Everyone")</option>
                         @foreach (var user in _users)
                         {
                             <option value="@user.UserId">@user.Username</option>
@@ -76,22 +96,22 @@
                 </div>
 
                 <div class="filter">
-                    <label for="filter-vendor">Vendor</label>
+                    <label for="filter-vendor">@T("Vendor")</label>
                     <div class="filter-row">
                         <select id="filter-vendor" class="select" @bind="VendorFilter" @bind:after="ApplyFiltersAndSaveAsync">
-                            <option value="">All vendors</option>
+                            <option value="">@T("All vendors")</option>
                             @foreach (var vendor in _vendors)
                             {
-                                <option value="@vendor.VendorId">@vendor.VendorName</option>
+                                <option value="@vendor.VendorId">@BuiltInName(vendor.VendorId, vendor.VendorName)</option>
                             }
                         </select>
                         @if (Session.IsLoggedIn)
                         {
-                            <button type="button" class="btn btn-ghost btn-icon" title="Edit vendor" aria-label="Edit selected vendor"
+                            <button type="button" class="btn btn-ghost btn-icon" title="@T("Edit vendor")" aria-label="@T("Edit selected vendor")"
                                     disabled="@(!CanEditVendor)" @onclick="EditVendor">
                                 <i class="fas fa-pen" aria-hidden="true"></i>
                             </button>
-                            <button type="button" class="btn btn-ghost btn-icon" title="Add vendor" aria-label="Add vendor" @onclick="AddVendor">
+                            <button type="button" class="btn btn-ghost btn-icon" title="@T("Add vendor")" aria-label="@T("Add vendor")" @onclick="AddVendor">
                                 <i class="fas fa-plus" aria-hidden="true"></i>
                             </button>
                         }
@@ -99,22 +119,22 @@
                 </div>
 
                 <div class="filter">
-                    <label for="filter-category">Category</label>
+                    <label for="filter-category">@T("Category")</label>
                     <div class="filter-row">
                         <select id="filter-category" class="select" @bind="CategoryFilter" @bind:after="ApplyFiltersAndSaveAsync">
-                            <option value="">All categories</option>
+                            <option value="">@T("All categories")</option>
                             @foreach (var category in _categories)
                             {
-                                <option value="@category.CategoryId">@category.CategoryName</option>
+                                <option value="@category.CategoryId">@BuiltInName(category.CategoryId, category.CategoryName)</option>
                             }
                         </select>
                         @if (Session.IsLoggedIn)
                         {
-                            <button type="button" class="btn btn-ghost btn-icon" title="Edit category" aria-label="Edit selected category"
+                            <button type="button" class="btn btn-ghost btn-icon" title="@T("Edit category")" aria-label="@T("Edit selected category")"
                                     disabled="@(!CanEditCategory)" @onclick="EditCategory">
                                 <i class="fas fa-pen" aria-hidden="true"></i>
                             </button>
-                            <button type="button" class="btn btn-ghost btn-icon" title="Add category" aria-label="Add category" @onclick="AddCategory">
+                            <button type="button" class="btn btn-ghost btn-icon" title="@T("Add category")" aria-label="@T("Add category")" @onclick="AddCategory">
                                 <i class="fas fa-plus" aria-hidden="true"></i>
                             </button>
                         }
@@ -122,13 +142,13 @@
                 </div>
 
                 <div class="filter">
-                    <label for="sort">Sort by</label>
+                    <label for="sort">@T("Sort by")</label>
                     <div class="filter-row">
                         <select id="sort" class="select" value="@SortBy" @onchange="OnSortChangedAsync">
-                            <option value="@WishSort.Added">Date added</option>
-                            <option value="@WishSort.Rating">Rating</option>
-                            <option value="@WishSort.Price">Price</option>
-                            <option value="@WishSort.Name">Name</option>
+                            <option value="@WishSort.Added">@T("Date added")</option>
+                            <option value="@WishSort.Rating">@T("Rating")</option>
+                            <option value="@WishSort.Price">@T("Price")</option>
+                            <option value="@WishSort.Name">@T("Name")</option>
                         </select>
                         <button type="button" class="btn btn-ghost btn-icon" @onclick="ToggleSortDirectionAsync"
                                 title="@SortDirectionLabel" aria-label="@SortDirectionLabel">
@@ -140,10 +160,10 @@
         </section>
 
         <div class="results-bar">
-            <span>@_visible.Count @(_visible.Count == 1 ? "wish" : "wishes")</span>
+            <span>@_visible.Count @(_visible.Count == 1 ? T("wish") : T("wishes"))</span>
             @if (HasActiveFilters)
             {
-                <button type="button" class="link-btn" @onclick="ClearFiltersAsync">Clear filters</button>
+                <button type="button" class="link-btn" @onclick="ClearFiltersAsync">@T("Clear filters")</button>
             }
         </div>
 
@@ -153,15 +173,15 @@
                 <div class="empty-icon" aria-hidden="true">🌠</div>
                 @if (HasActiveFilters)
                 {
-                    <p>No wishes match these filters.</p>
-                    <button type="button" class="btn btn-soft" @onclick="ClearFiltersAsync">Clear filters</button>
+                    <p>@T("No wishes match these filters.")</p>
+                    <button type="button" class="btn btn-soft" @onclick="ClearFiltersAsync">@T("Clear filters")</button>
                 }
                 else
                 {
-                    <p>No wishes yet.</p>
+                    <p>@T("No wishes yet.")</p>
                     @if (Session.IsLoggedIn)
                     {
-                        <button type="button" class="btn btn-primary" @onclick="AddWish">Add the first wish</button>
+                        <button type="button" class="btn btn-primary" @onclick="AddWish">@T("Add the first wish")</button>
                     }
                 }
             </div>
@@ -194,19 +214,19 @@
 
                         @if (wish.PrivateItem)
                         {
-                            <span class="badge-private" title="Private – only visible when logged in">
+                            <span class="badge-private" title="@T("Private – only visible when logged in")">
                                 <i class="fas fa-lock" aria-hidden="true"></i>
-                                <span class="visually-hidden">Private</span>
+                                <span class="visually-hidden">@T("Private")</span>
                             </span>
                         }
 
                         @if (Session.IsLoggedIn)
                         {
                             <div class="wish-actions">
-                                <button type="button" class="icon-btn" title="Edit" aria-label="Edit @wish.ItemName" @onclick="() => EditWish(wish)">
+                                <button type="button" class="icon-btn" title="@T("Edit")" aria-label="@T("Edit {0}", wish.ItemName)" @onclick="() => EditWish(wish)">
                                     <i class="fas fa-pen" aria-hidden="true"></i>
                                 </button>
-                                <button type="button" class="icon-btn icon-btn-danger" title="Delete" aria-label="Delete @wish.ItemName" @onclick="() => ConfirmDelete(wish)">
+                                <button type="button" class="icon-btn icon-btn-danger" title="@T("Delete")" aria-label="@T("Delete {0}", wish.ItemName)" @onclick="() => ConfirmDelete(wish)">
                                     <i class="fas fa-trash" aria-hidden="true"></i>
                                 </button>
                             </div>
@@ -252,9 +272,9 @@
 
 @if (Session.IsLoggedIn)
 {
-    <button type="button" class="fab" title="Add wish" aria-label="Add wish" @onclick="AddWish">
+    <button type="button" class="fab" title="@T("Add wish")" aria-label="@T("Add wish")" @onclick="AddWish">
         <i class="fas fa-plus" aria-hidden="true"></i>
     </button>
 }
 
-<ConfirmDialog @ref="_confirm" Title="Delete wish?" />
+<ConfirmDialog @ref="_confirm" Title="@T("Delete wish?")" />
