@@ -189,6 +189,8 @@ namespace Wishstar.Services {
             // Admin
             ["Private server"] = "Privater Server",
             ["Only signed-in users can see the wishlist; visitors are sent to the login page"] = "Nur Angemeldete sehen die Wunschliste; Besucher landen beim Login",
+            ["Link previews"] = "Link-Vorschau",
+            ["Shows a preview card when the link is shared in chats or social media"] = "Zeigt eine Vorschau, wenn der Link in Chats oder Social Media geteilt wird",
             ["Approve new accounts"] = "Neue Konten freigeben",
             ["New accounts can only sign in after you approve them"] = "Neue Konten können sich erst nach Freigabe anmelden",
             ["Waiting for approval"] = "Warten auf Freigabe",

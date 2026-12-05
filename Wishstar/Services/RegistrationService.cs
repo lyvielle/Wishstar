@@ -44,6 +44,16 @@ namespace Wishstar.Services {
             }
         }
 
+        public static bool LinkPreviews {
+            get => Config.LinkPreviews;
+            set {
+                lock (_Sync) {
+                    Config.LinkPreviews = value;
+                    Config.Save();
+                }
+            }
+        }
+
         public static string[] GetInviteCodes() {
             lock (_Sync) {
                 return [.. Config.InviteCodes];

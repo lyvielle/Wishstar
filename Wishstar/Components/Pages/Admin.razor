@@ -21,6 +21,16 @@
             </div>
             <div class="field field-switch">
                 <label class="switch">
+                    <input type="checkbox" checked="@RegistrationService.LinkPreviews" @onchange="OnLinkPreviewsChanged" />
+                    <span class="switch-track" aria-hidden="true"></span>
+                    <span>
+                        <strong>@T("Link previews")</strong>
+                        <small>@T("Shows a preview card when the link is shared in chats or social media")</small>
+                    </span>
+                </label>
+            </div>
+            <div class="field field-switch">
+                <label class="switch">
                     <input type="checkbox" checked="@RegistrationService.RequireApproval" @onchange="OnRequireApprovalChanged" />
                     <span class="switch-track" aria-hidden="true"></span>
                     <span>
@@ -124,6 +134,11 @@
     private void OnPrivateServerChanged(ChangeEventArgs e)
     {
         if (IsAdmin) RegistrationService.PrivateServer = e.Value is true;
+    }
+
+    private void OnLinkPreviewsChanged(ChangeEventArgs e)
+    {
+        if (IsAdmin) RegistrationService.LinkPreviews = e.Value is true;
     }
 
     private void CreateCode()

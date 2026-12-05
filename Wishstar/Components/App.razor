@@ -20,20 +20,24 @@
     <meta name="theme-color" content="#FE8069" />
     <meta name="format-detection" content="telephone=no" />
 
-    <meta name="title" content="💫 Wishstar" />
-    <meta name="description" content="Lyvielle's and her boyfriends private wishlist 💖" />
+    @* Link preview card for Discord, WhatsApp, social media etc. (admin setting). *@
+    @if (RegistrationService.LinkPreviews)
+    {
+        <meta name="title" content="💫 Wishstar" />
+        <meta name="description" content="Lyvielle's and her boyfriends private wishlist 💖" />
 
-    <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://@AppConfig.CurrentDomain/" />
-    <meta property="og:title" content="💫 Wishstar" />
-    <meta property="og:description" content="Lyvielle's and her boyfriends private wishlist 💖" />
-    <meta property="og:image" content="https://@AppConfig.CurrentDomain/resources/wishstar_banner.png" />
+        <meta property="og:type" content="website" />
+        <meta property="og:url" content="https://@AppConfig.CurrentDomain/" />
+        <meta property="og:title" content="💫 Wishstar" />
+        <meta property="og:description" content="Lyvielle's and her boyfriends private wishlist 💖" />
+        <meta property="og:image" content="https://@AppConfig.CurrentDomain/resources/wishstar_banner.png" />
 
-    <meta property="twitter:card" content="summary_large_image" />
-    <meta property="twitter:url" content="https://@AppConfig.CurrentDomain/" />
-    <meta property="twitter:title" content="💫 Wishstar" />
-    <meta property="twitter:description" content="Lyvielle's and her boyfriends private wishlist 💖" />
-    <meta property="twitter:image" content="https://@AppConfig.CurrentDomain/resources/wishstar_banner.png" />
+        <meta property="twitter:card" content="summary_large_image" />
+        <meta property="twitter:url" content="https://@AppConfig.CurrentDomain/" />
+        <meta property="twitter:title" content="💫 Wishstar" />
+        <meta property="twitter:description" content="Lyvielle's and her boyfriends private wishlist 💖" />
+        <meta property="twitter:image" content="https://@AppConfig.CurrentDomain/resources/wishstar_banner.png" />
+    }
 
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"

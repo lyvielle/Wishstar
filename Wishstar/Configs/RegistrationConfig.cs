@@ -13,6 +13,10 @@ namespace Wishstar.Configs {
         [JsonInclude]
         public bool PrivateServer { get; set; }
 
+        /// <summary>Preview card (title, description, banner) when the link is shared in chats or social media.</summary>
+        [JsonInclude]
+        public bool LinkPreviews { get; set; } = true;
+
         /// <summary>Unused one-time invite codes.</summary>
         [JsonInclude]
         public List<string> InviteCodes { get; set; } = [];

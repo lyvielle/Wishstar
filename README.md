@@ -66,6 +66,8 @@ Vendors and categories can be created on-the-fly through dedicated interfaces, a
 - The first account registered on a fresh installation becomes the admin (no invite code needed)
 - Optional: private server – visitors who are not signed in cannot see the wishlist at all and are sent to the
   login page (switch in the admin panel)
+- Optional: turn off link previews (the card with title, description and banner that Discord, WhatsApp, social
+  media etc. show when the link is shared)
 - Optional: require admin approval of new accounts before they can sign in (switch in the admin panel)
 - Edit or delete wishes when logged in (indicated by icons near each item)
 - Control wish visibility with the "Private Item" toggle
