@@ -9,6 +9,10 @@ namespace Wishstar.Configs {
         [JsonInclude]
         public bool RequireApproval { get; set; }
 
+        /// <summary>Only logged-in users can see the wishlist (and its images).</summary>
+        [JsonInclude]
+        public bool PrivateServer { get; set; }
+
         /// <summary>Unused one-time invite codes.</summary>
         [JsonInclude]
         public List<string> InviteCodes { get; set; } = [];

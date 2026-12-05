@@ -62,6 +62,11 @@ namespace Wishstar.Components.Pages {
         };
 
         protected override void OnInitialized() {
+            if (!Session.IsLoggedIn && RegistrationService.PrivateServer) {
+                NavigationManager.RedirectToLogin();
+                return;
+            }
+
             if (Session.User is { } user) {
                 DisplayCurrency = user.PreferredCurrency;
             }

@@ -36,8 +36,9 @@ namespace Wishstar.Controllers {
                 return NotFound();
             }
 
-            // Images of private wishes (and freshly uploaded, not yet saved ones) are only visible when logged in.
-            if (!WishDatabase.Load().IsImagePublic(fileName!) && Request.GetCurrentUser() == null) {
+            // Images of private wishes (and freshly uploaded, not yet saved ones) are only visible when logged in;
+            // on a private server all of them are.
+            if ((RegistrationService.PrivateServer || !WishDatabase.Load().IsImagePublic(fileName!)) && Request.GetCurrentUser() == null) {
                 return NotFound();
             }
 

@@ -40,9 +40,12 @@
             <a class="link-btn" href="/register">Create an account</a>
         </p>
 
-        <a class="link-btn login-back" href="/wishlist">
-            <i class="fas fa-arrow-left" aria-hidden="true"></i> Back to the wishlist
-        </a>
+        @if (!RegistrationService.PrivateServer)
+        {
+            <a class="link-btn login-back" href="/wishlist">
+                <i class="fas fa-arrow-left" aria-hidden="true"></i> Back to the wishlist
+            </a>
+        }
     </div>
 </div>
 

@@ -1174,6 +1174,10 @@ input[type="file"]:focus-visible + .upload-preview,
     margin-top: 1.75rem;
 }
 
+.admin-section .field + .field {
+    margin-top: 1rem;
+}
+
 .admin-section h2 {
     font-size: 1.1rem;
     margin-bottom: 0.5rem;

@@ -11,6 +11,16 @@
         <section class="admin-section">
             <div class="field field-switch">
                 <label class="switch">
+                    <input type="checkbox" checked="@RegistrationService.PrivateServer" @onchange="OnPrivateServerChanged" />
+                    <span class="switch-track" aria-hidden="true"></span>
+                    <span>
+                        <strong>Private server</strong>
+                        <small>Only signed-in users can see the wishlist; visitors are sent to the login page</small>
+                    </span>
+                </label>
+            </div>
+            <div class="field field-switch">
+                <label class="switch">
                     <input type="checkbox" checked="@RegistrationService.RequireApproval" @onchange="OnRequireApprovalChanged" />
                     <span class="switch-track" aria-hidden="true"></span>
                     <span>
@@ -109,6 +119,11 @@
     private void OnRequireApprovalChanged(ChangeEventArgs e)
     {
         if (IsAdmin) RegistrationService.RequireApproval = e.Value is true;
+    }
+
+    private void OnPrivateServerChanged(ChangeEventArgs e)
+    {
+        if (IsAdmin) RegistrationService.PrivateServer = e.Value is true;
     }
 
     private void CreateCode()

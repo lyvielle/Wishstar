@@ -32,6 +32,16 @@ namespace Wishstar.Services {
             }
         }
 
+        public static bool PrivateServer {
+            get => Config.PrivateServer;
+            set {
+                lock (_Sync) {
+                    Config.PrivateServer = value;
+                    Config.Save();
+                }
+            }
+        }
+
         public static string[] GetInviteCodes() {
             lock (_Sync) {
                 return [.. Config.InviteCodes];
