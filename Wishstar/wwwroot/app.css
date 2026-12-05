@@ -1142,7 +1142,7 @@ textarea.input {
 
 .image-upload {
     display: grid;
-    justify-items: start;
+    justify-items: center;
     gap: 0.5rem;
 }
 
