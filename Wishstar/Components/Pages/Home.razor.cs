@@ -271,8 +271,8 @@ namespace Wishstar.Components.Pages {
 
         private void ConfirmDelete(WishItem wish) {
             _confirm.Show(T("\"{0}\" will be removed from the wishlist. This cannot be undone.", wish.ItemName), () => {
-                if (Session.IsLoggedIn) {
-                    WishService.DeleteWish(wish.WishId);
+                if (Session.User is { } user) {
+                    WishService.DeleteWish(wish.WishId, user);
                     ApplyFilters();
                 }
             });
@@ -284,15 +284,28 @@ namespace Wishstar.Components.Pages {
             if (e.Key == "Escape") _menuOpen = false;
         }
 
-        private void OnLanguageChanged(ChangeEventArgs e) {
+        private async Task OnLanguageChanged(ChangeEventArgs e) {
             if (Session.User is not { } user) {
                 return;
             }
 
             string? language = e.Value?.ToString();
             Database.SetLanguage(user.UserId, Text.Languages.Contains(language) ? language : null);
+            ActivityLog.Log.LogInformation("{User} set the language to {Language}", user, language is { Length: > 0 } ? language : "automatic");
             // The circuit keeps the culture it was started with: reload to apply the new language.
-            NavigationManager.NavigateTo(NavigationManager.Uri, forceLoad: true);
+            await FullReloadAsync();
+        }
+
+        /// <summary>
+        /// Reloads from the browser side. NavigateTo(forceLoad) would wait for an answer from a page that is
+        /// already unloading and log a TaskCanceledException as a circuit failure two minutes later.
+        /// </summary>
+        private async Task FullReloadAsync() {
+            try {
+                await JS.InvokeVoidAsync("location.reload");
+            } catch (Exception ex) when (ex is TaskCanceledException or JSDisconnectedException) {
+                // The page is gone, which is the point.
+            }
         }
 
         private async Task SwitchAccountAsync(int userId) {

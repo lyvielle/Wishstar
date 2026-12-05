@@ -28,7 +28,7 @@ namespace Wishstar.Controllers {
 
         [HttpPost("update")]
         public IActionResult Update([FromBody] UpdateWishRequest request) {
-            if (!Request.TryValidateLogin(out _, out _)) {
+            if (!Request.TryValidateLogin(out _, out User? user) || user == null) {
                 return Unauthorized("You must be logged in to update a wish item");
             }
 
@@ -36,16 +36,16 @@ namespace Wishstar.Controllers {
                 return BadRequest("Wish item is required");
             }
 
-            return ToActionResult(WishService.UpdateWish(request.WishItem), "update");
+            return ToActionResult(WishService.UpdateWish(request.WishItem, user), "update");
         }
 
         [HttpPost("delete")]
         public IActionResult Delete([FromBody] DeleteWishRequest request) {
-            if (!Request.TryValidateLogin(out _, out _)) {
+            if (!Request.TryValidateLogin(out _, out User? user) || user == null) {
                 return Unauthorized("You must be logged in to delete a wish item");
             }
 
-            return ToActionResult(WishService.DeleteWish(request.WishId), "delete");
+            return ToActionResult(WishService.DeleteWish(request.WishId, user), "delete");
         }
 
         private IActionResult ToActionResult(ServiceResult result, string action) {

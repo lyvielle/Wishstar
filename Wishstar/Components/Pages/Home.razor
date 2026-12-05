@@ -51,7 +51,7 @@
                                 }
                                 @if (Session.OtherUsers.Count < AuthTokens.MaxAccounts - 1)
                                 {
-                                    <a class="user-menu-item" href="/login?add=true" data-enhance-nav="false">
+                                    <a class="user-menu-item" href="/login?add=true" data-full-load>
                                         <i class="fas fa-user-plus" aria-hidden="true"></i>
                                         <span>@T("Add account")</span>
                                     </a>
@@ -73,7 +73,7 @@
                 }
                 else
                 {
-                    <a class="btn btn-soft" href="/login" data-enhance-nav="false">
+                    <a class="btn btn-soft" href="/login" data-full-load>
                         <i class="fas fa-right-to-bracket" aria-hidden="true"></i>
                         <span>@T("Login")</span>
                     </a>

@@ -88,14 +88,14 @@ else if (_notFound)
 
     private async Task SaveAsync()
     {
-        if (_category == null || _saving)
+        if (_category == null || _saving || Session.User is not { } user)
         {
             return;
         }
 
         _saving = true;
         _error = null;
-        var result = IsEdit ? WishService.UpdateCategory(_category) : WishService.AddCategory(_category);
+        var result = IsEdit ? WishService.UpdateCategory(_category, user) : WishService.AddCategory(_category, user);
         if (!result.Success)
         {
             _error = result.Error;
@@ -120,7 +120,12 @@ else if (_notFound)
 
         _confirm.Show(T("\"{0}\" will be deleted. Its wishes are moved to \"Uncategorized\".", _category.CategoryName), async () =>
         {
-            var result = WishService.DeleteCategory(_category.CategoryId);
+            if (Session.User is not { } user)
+            {
+                return;
+            }
+
+            var result = WishService.DeleteCategory(_category.CategoryId, user);
             if (!result.Success)
             {
                 _error = result.Error;

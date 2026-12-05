@@ -13,29 +13,29 @@ namespace Wishstar.Controllers {
 
         [HttpPost("add")]
         public IActionResult Add([FromBody] AddVendorRequest request) {
-            if (!Request.TryValidateLogin(out _, out _)) {
+            if (!Request.TryValidateLogin(out _, out User? user) || user == null) {
                 return Unauthorized("You must be logged in to add a vendor");
             }
 
-            return ToActionResult(WishService.AddVendor(request.Vendor));
+            return ToActionResult(WishService.AddVendor(request.Vendor, user));
         }
 
         [HttpPost("update")]
         public IActionResult Update([FromBody] UpdateVendorRequest request) {
-            if (!Request.TryValidateLogin(out _, out _)) {
+            if (!Request.TryValidateLogin(out _, out User? user) || user == null) {
                 return Unauthorized("You must be logged in to update a vendor");
             }
 
-            return ToActionResult(WishService.UpdateVendor(request.Vendor));
+            return ToActionResult(WishService.UpdateVendor(request.Vendor, user));
         }
 
         [HttpPost("delete")]
         public IActionResult Delete([FromBody] DeleteVendorRequest request) {
-            if (!Request.TryValidateLogin(out _, out _)) {
+            if (!Request.TryValidateLogin(out _, out User? user) || user == null) {
                 return Unauthorized("You must be logged in to delete a vendor");
             }
 
-            return ToActionResult(WishService.DeleteVendor(request.VendorId));
+            return ToActionResult(WishService.DeleteVendor(request.VendorId, user));
         }
 
         private IActionResult ToActionResult(ServiceResult result) {

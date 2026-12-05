@@ -19,6 +19,10 @@ Blazor Server wishlist app (.NET), deployed with `docker compose up -d --build`.
 - Languages: English/German via `Text.T("English text")` (`Services/Text.cs`, English is the key, German dictionary;
   `@using static` in razor). Culture = `User.Language` or Accept-Language (`UseRequestLocalization` in Program.cs); JS uses
   `t(en, de)` keyed on `<html lang>`. Keep German about as long as the English. Account menu (language, admin, logout) is in Home.razor.
+- Logging: user actions go through `ActivityLog.Log` (category `Wishstar.Activity`) or the controller's logger; every
+  `WishService` mutation takes the acting `User`. Users log as "name (id)" (`User.ToString`), IPs via `Request.ClientIp()`.
+  Don't use `NavigateTo(forceLoad: true)` from interactive pages (it logs a circuit failure 2 min later); links to static
+  pages get `data-full-load`, reloads go through JS (`FullReloadAsync` in Home).
 - Data lives in `$DATA_DIR` on the host (compose volume, default `/srv/wishstar/data`) (`content/cfg/*.json`). Config is cached in memory and rewritten on
   save, so manual JSON edits must be done with the container stopped.
 

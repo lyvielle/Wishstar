@@ -252,7 +252,7 @@ namespace Wishstar.Components.Pages {
                 _wish.ItemPrice = new Price(Math.Max(0, PriceAmount), Currency);
             }
 
-            var result = IsEdit ? WishService.UpdateWish(_wish) : WishService.AddWish(_wish, user);
+            var result = IsEdit ? WishService.UpdateWish(_wish, user) : WishService.AddWish(_wish, user);
             if (!result.Success) {
                 _error = result.Error;
                 _saving = false;
@@ -270,7 +270,11 @@ namespace Wishstar.Components.Pages {
             }
 
             _confirm.Show(T("\"{0}\" will be removed from the wishlist. This cannot be undone.", _wish.ItemName), async () => {
-                var result = WishService.DeleteWish(_wish.WishId);
+                if (Session.User is not { } user) {
+                    return;
+                }
+
+                var result = WishService.DeleteWish(_wish.WishId, user);
                 if (!result.Success) {
                     _error = result.Error;
                     return;

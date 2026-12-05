@@ -1,5 +1,7 @@
 using Wishstar.Models;
 
+using static Wishstar.Services.ActivityLog;
+
 using static Wishstar.Services.Text;
 
 namespace Wishstar.Services {
@@ -56,10 +58,13 @@ namespace Wishstar.Services {
 
             Db.AddWish(wish);
             input.WishId = wish.WishId;
+            Log.LogInformation("{User} added wish \"{Name}\" ({WishId}): {Price:0.00} EUR, {Rating}/5 stars, vendor {Vendor}, category {Category}, {Visibility}, {Photo} – {Link}",
+                actor, wish.ItemName, wish.WishId, wish.ItemPrice.EUR, wish.Rating, VendorName(wish.VendorId), CategoryName(wish.CategoryId),
+                wish.PrivateItem ? "private" : "public", wish.ImageName.Length > 0 ? "with photo" : "no photo", wish.ProductLink);
             return ServiceResult.Ok();
         }
 
-        public static ServiceResult UpdateWish(WishItem input) {
+        public static ServiceResult UpdateWish(WishItem input, User actor) {
             var existing = Db.GetWishById(input.WishId);
             if (existing == null) {
                 return ServiceResult.Fail(T("This wish no longer exists."));
@@ -75,6 +80,16 @@ namespace Wishstar.Services {
 
             string previousImage = existing.ImageName;
             Db.UpdateWish(existing.WishId, wish);
+            Log.LogInformation("{User} edited wish \"{Name}\" ({WishId}) – {Link}: {Changes}", actor, wish.ItemName, wish.WishId, wish.ProductLink, Changes(
+                ("name", existing.ItemName, wish.ItemName),
+                ("description", existing.ItemDescription, wish.ItemDescription),
+                ("price", Eur(existing.ItemPrice.EUR), Eur(wish.ItemPrice.EUR)),
+                ("link", existing.ProductLink, wish.ProductLink),
+                ("photo", existing.ImageName, wish.ImageName),
+                ("rating", existing.Rating, wish.Rating),
+                ("vendor", VendorName(existing.VendorId), VendorName(wish.VendorId)),
+                ("category", CategoryName(existing.CategoryId), CategoryName(wish.CategoryId)),
+                ("private", existing.PrivateItem, wish.PrivateItem)));
 
             if (!string.IsNullOrEmpty(previousImage) && previousImage != wish.ImageName && !Db.IsImageReferenced(previousImage)) {
                 ImageStore.Delete(previousImage);
@@ -83,19 +98,28 @@ namespace Wishstar.Services {
             return ServiceResult.Ok();
         }
 
-        public static ServiceResult DeleteWish(int wishId) {
+        public static ServiceResult DeleteWish(int wishId, User actor) {
             var wish = Db.GetWishById(wishId);
             if (wish == null) {
                 return ServiceResult.Fail(T("This wish no longer exists."));
             }
 
             Db.DeleteWish(wish);
+            Log.LogInformation("{User} deleted wish \"{Name}\" ({WishId}) of {Owner}: {Price:0.00} EUR – {Link}",
+                actor, wish.ItemName, wish.WishId, Db.GetUserById(wish.UserId)?.ToString() ?? "unknown user", wish.ItemPrice.EUR, wish.ProductLink);
             if (!string.IsNullOrEmpty(wish.ImageName) && !Db.IsImageReferenced(wish.ImageName)) {
                 ImageStore.Delete(wish.ImageName);
             }
 
             return ServiceResult.Ok();
         }
+
+        // Invariant, so German sessions don't log "45,00".
+        private static string Eur(double amount) => amount.ToString("0.00 'EUR'", System.Globalization.CultureInfo.InvariantCulture);
+
+        private static string VendorName(int vendorId) => Db.GetVendorById(vendorId)?.VendorName ?? "–";
+
+        private static string CategoryName(int categoryId) => Db.GetCategoryById(categoryId)?.CategoryName ?? "–";
 
         private static ServiceResult Normalize(WishItem wish) {
             wish.ItemName = (wish.ItemName ?? string.Empty).Trim();
@@ -147,7 +171,7 @@ namespace Wishstar.Services {
 
         #region Vendors
 
-        public static ServiceResult AddVendor(Vendor input) {
+        public static ServiceResult AddVendor(Vendor input, User actor) {
             var vendor = (Vendor)input.Clone();
             if (vendor.VendorId <= 0 || Db.GetVendorById(vendor.VendorId) != null) {
                 vendor.VendorId = IdGenerator.GetNumericalId();
@@ -160,15 +184,16 @@ namespace Wishstar.Services {
 
             Db.AddVendor(vendor);
             input.VendorId = vendor.VendorId;
+            Log.LogInformation("{User} added vendor \"{Name}\" ({VendorId}) – {Website}", actor, vendor.VendorName, vendor.VendorId, vendor.Website);
             return ServiceResult.Ok();
         }
 
-        public static ServiceResult UpdateVendor(Vendor input) {
+        public static ServiceResult UpdateVendor(Vendor input, User actor) {
             if (input.VendorId == Vendor.GetUnspecified().VendorId) {
                 return ServiceResult.Fail(T("The built-in vendor cannot be changed."));
             }
 
-            if (Db.GetVendorById(input.VendorId) == null) {
+            if (Db.GetVendorById(input.VendorId) is not { } existing) {
                 return ServiceResult.Fail(T("This vendor no longer exists."));
             }
 
@@ -179,10 +204,12 @@ namespace Wishstar.Services {
             }
 
             Db.UpdateVendor(vendor.VendorId, vendor);
+            Log.LogInformation("{User} edited vendor \"{Name}\" ({VendorId}): {Changes}", actor, vendor.VendorName, vendor.VendorId,
+                Changes(("name", existing.VendorName, vendor.VendorName), ("website", existing.Website, vendor.Website)));
             return ServiceResult.Ok();
         }
 
-        public static ServiceResult DeleteVendor(int vendorId) {
+        public static ServiceResult DeleteVendor(int vendorId, User actor) {
             if (vendorId == Vendor.GetUnspecified().VendorId) {
                 return ServiceResult.Fail(T("The built-in vendor cannot be deleted."));
             }
@@ -193,6 +220,7 @@ namespace Wishstar.Services {
             }
 
             Db.DeleteVendor(vendor);
+            Log.LogInformation("{User} deleted vendor \"{Name}\" ({VendorId}) – {Website}", actor, vendor.VendorName, vendor.VendorId, vendor.Website);
             return ServiceResult.Ok();
         }
 
@@ -225,7 +253,7 @@ namespace Wishstar.Services {
 
         #region Categories
 
-        public static ServiceResult AddCategory(WishCategory input) {
+        public static ServiceResult AddCategory(WishCategory input, User actor) {
             var category = (WishCategory)input.Clone();
             if (category.CategoryId <= 0 || Db.GetCategoryById(category.CategoryId) != null) {
                 category.CategoryId = IdGenerator.GetNumericalId();
@@ -238,15 +266,16 @@ namespace Wishstar.Services {
 
             Db.AddCategory(category);
             input.CategoryId = category.CategoryId;
+            Log.LogInformation("{User} added category \"{Name}\" ({CategoryId})", actor, category.CategoryName, category.CategoryId);
             return ServiceResult.Ok();
         }
 
-        public static ServiceResult UpdateCategory(WishCategory input) {
+        public static ServiceResult UpdateCategory(WishCategory input, User actor) {
             if (input.CategoryId == WishCategory.GetUncategorized().CategoryId) {
                 return ServiceResult.Fail(T("The built-in category cannot be changed."));
             }
 
-            if (Db.GetCategoryById(input.CategoryId) == null) {
+            if (Db.GetCategoryById(input.CategoryId) is not { } existing) {
                 return ServiceResult.Fail(T("This category no longer exists."));
             }
 
@@ -257,10 +286,12 @@ namespace Wishstar.Services {
             }
 
             Db.UpdateCategory(category.CategoryId, category);
+            Log.LogInformation("{User} edited category \"{Name}\" ({CategoryId}): {Changes}", actor, category.CategoryName, category.CategoryId,
+                Changes(("name", existing.CategoryName, category.CategoryName), ("description", existing.CategoryDescription, category.CategoryDescription)));
             return ServiceResult.Ok();
         }
 
-        public static ServiceResult DeleteCategory(int categoryId) {
+        public static ServiceResult DeleteCategory(int categoryId, User actor) {
             if (categoryId == WishCategory.GetUncategorized().CategoryId) {
                 return ServiceResult.Fail(T("The built-in category cannot be deleted."));
             }
@@ -271,6 +302,7 @@ namespace Wishstar.Services {
             }
 
             Db.DeleteCategory(category);
+            Log.LogInformation("{User} deleted category \"{Name}\" ({CategoryId})", actor, category.CategoryName, category.CategoryId);
             return ServiceResult.Ok();
         }
 

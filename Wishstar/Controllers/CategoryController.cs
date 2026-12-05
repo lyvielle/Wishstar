@@ -13,29 +13,29 @@ namespace Wishstar.Controllers {
 
         [HttpPost("add")]
         public IActionResult Add([FromBody] AddCategoryRequest request) {
-            if (!Request.TryValidateLogin(out _, out _)) {
+            if (!Request.TryValidateLogin(out _, out User? user) || user == null) {
                 return Unauthorized("You must be logged in to add a category");
             }
 
-            return ToActionResult(WishService.AddCategory(request.WishCategory));
+            return ToActionResult(WishService.AddCategory(request.WishCategory, user));
         }
 
         [HttpPost("update")]
         public IActionResult Update([FromBody] UpdateCategoryRequest request) {
-            if (!Request.TryValidateLogin(out _, out _)) {
+            if (!Request.TryValidateLogin(out _, out User? user) || user == null) {
                 return Unauthorized("You must be logged in to update a category");
             }
 
-            return ToActionResult(WishService.UpdateCategory(request.WishCategory));
+            return ToActionResult(WishService.UpdateCategory(request.WishCategory, user));
         }
 
         [HttpPost("delete")]
         public IActionResult Delete([FromBody] DeleteCategoryRequest request) {
-            if (!Request.TryValidateLogin(out _, out _)) {
+            if (!Request.TryValidateLogin(out _, out User? user) || user == null) {
                 return Unauthorized("You must be logged in to delete a category");
             }
 
-            return ToActionResult(WishService.DeleteCategory(request.CategoryId));
+            return ToActionResult(WishService.DeleteCategory(request.CategoryId, user));
         }
 
         private IActionResult ToActionResult(ServiceResult result) {

@@ -88,14 +88,14 @@ else if (_notFound)
 
     private async Task SaveAsync()
     {
-        if (_vendor == null || _saving)
+        if (_vendor == null || _saving || Session.User is not { } user)
         {
             return;
         }
 
         _saving = true;
         _error = null;
-        var result = IsEdit ? WishService.UpdateVendor(_vendor) : WishService.AddVendor(_vendor);
+        var result = IsEdit ? WishService.UpdateVendor(_vendor, user) : WishService.AddVendor(_vendor, user);
         if (!result.Success)
         {
             _error = result.Error;
@@ -120,7 +120,12 @@ else if (_notFound)
 
         _confirm.Show(T("\"{0}\" will be deleted. Its wishes keep existing without a vendor.", _vendor.VendorName), async () =>
         {
-            var result = WishService.DeleteVendor(_vendor.VendorId);
+            if (Session.User is not { } user)
+            {
+                return;
+            }
+
+            var result = WishService.DeleteVendor(_vendor.VendorId, user);
             if (!result.Success)
             {
                 _error = result.Error;

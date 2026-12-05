@@ -225,6 +225,13 @@
         }
     };
 
+    // Links to the static login/register pages are plain page loads. Left to Blazor's interactive router they
+    // turn into a server-side forced reload that waits for an answer from the unloading page and is logged as a
+    // circuit failure two minutes later. Stopping the click here (capture phase) keeps Blazor's handler out of it.
+    document.addEventListener('click', (event) => {
+        if (event.target instanceof Element && event.target.closest('a[data-full-load]')) event.stopPropagation();
+    }, true);
+
     // The login and register pages are static (no Blazor circuit), so their forms are handled here.
     document.addEventListener('submit', async (event) => {
         const form = event.target;

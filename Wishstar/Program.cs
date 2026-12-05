@@ -62,6 +62,7 @@ if (builder.Environment.IsDevelopment()) {
 var app = builder.Build();
 
 AuthTokens.Initialize(app.Services.GetRequiredService<IDataProtectionProvider>());
+ActivityLog.Initialize(app.Services.GetRequiredService<ILoggerFactory>());
 WishDatabase.Load().Initialize(app.Logger);
 
 string localUrl = Environment.GetEnvironmentVariable("SERVER_URL") ?? "localhost";
@@ -75,9 +76,17 @@ if (localUrl.StartsWith("http://")) {
 
 AppConfig.CurrentDomain = localUrl.TrimEnd('/');
 
-app.UseForwardedHeaders(new ForwardedHeadersOptions {
+// The reverse proxy reaches the container through Docker's network (e.g. 192.168.80.1), not localhost, so private
+// networks have to be trusted, or every visitor shows up (and is rate limited) as the Docker gateway.
+// Only the last X-Forwarded-For entry (the one the proxy appended) is used, so clients cannot spoof their address.
+var forwardedHeaders = new ForwardedHeadersOptions {
     ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
-});
+};
+foreach (string network in new[] { "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "fc00::/7" }) {
+    forwardedHeaders.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(network));
+}
+
+app.UseForwardedHeaders(forwardedHeaders);
 
 if (!app.Environment.IsDevelopment()) {
     app.UseExceptionHandler("/Error", createScopeForErrors: true);

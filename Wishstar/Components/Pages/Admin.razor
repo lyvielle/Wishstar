@@ -128,23 +128,33 @@
 
     private void OnRequireApprovalChanged(ChangeEventArgs e)
     {
-        if (IsAdmin) RegistrationService.RequireApproval = e.Value is true;
+        if (!IsAdmin) return;
+        RegistrationService.RequireApproval = e.Value is true;
+        LogSetting("\"Approve new accounts\"", RegistrationService.RequireApproval);
     }
 
     private void OnPrivateServerChanged(ChangeEventArgs e)
     {
-        if (IsAdmin) RegistrationService.PrivateServer = e.Value is true;
+        if (!IsAdmin) return;
+        RegistrationService.PrivateServer = e.Value is true;
+        LogSetting("\"Private server\"", RegistrationService.PrivateServer);
     }
 
     private void OnLinkPreviewsChanged(ChangeEventArgs e)
     {
-        if (IsAdmin) RegistrationService.LinkPreviews = e.Value is true;
+        if (!IsAdmin) return;
+        RegistrationService.LinkPreviews = e.Value is true;
+        LogSetting("\"Link previews\"", RegistrationService.LinkPreviews);
     }
+
+    private void LogSetting(string setting, bool on) =>
+        ActivityLog.Log.LogInformation("{User} turned {State} the admin setting {Setting}", Session.User, on ? "on" : "off", setting);
 
     private void CreateCode()
     {
         if (!IsAdmin) return;
-        RegistrationService.CreateInviteCode();
+        string code = RegistrationService.CreateInviteCode();
+        ActivityLog.Log.LogInformation("{User} created invite code {Code}", Session.User, code);
         Reload();
     }
 
@@ -152,6 +162,7 @@
     {
         if (!IsAdmin) return;
         RegistrationService.DeleteInviteCode(code);
+        ActivityLog.Log.LogInformation("{User} deleted invite code {Code}", Session.User, code);
         Reload();
     }
 
@@ -159,6 +170,7 @@
     {
         if (!IsAdmin) return;
         RegistrationService.Approve(user.UserId);
+        ActivityLog.Log.LogInformation("{Admin} approved the account of {User} <{Email}>", Session.User, user, user.Email);
         Reload();
     }
 
@@ -166,6 +178,7 @@
     {
         if (!IsAdmin) return;
         RegistrationService.Decline(user.UserId);
+        ActivityLog.Log.LogInformation("{Admin} declined and deleted the account of {User} <{Email}>", Session.User, user, user.Email);
         Reload();
     }
 

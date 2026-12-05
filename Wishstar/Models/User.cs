@@ -11,6 +11,9 @@ namespace Wishstar.Models {
         // Missing in users.json written before registration existed: those accounts stay enabled.
         public bool IsApproved { get; set; } = true;
 
+        /// <summary>How users appear in the logs.</summary>
+        public override string ToString() => $"{Username} ({UserId})";
+
         public static User CreateDefault() {
             return new User(IdGenerator.GetNumericalId(), string.Empty, string.Empty, string.Empty, CurrencyType.EUR);
         }

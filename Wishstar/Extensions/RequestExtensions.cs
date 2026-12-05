@@ -30,6 +30,12 @@ namespace Wishstar.Extensions {
             return user;
         }
 
+        /// <summary>Client address for logs (behind the reverse proxy thanks to X-Forwarded-For), IPv4 without the "::ffff:" prefix.</summary>
+        public static string ClientIp(this HttpRequest request) {
+            var address = request.HttpContext.Connection.RemoteIpAddress;
+            return address == null ? "unknown address" : (address.IsIPv4MappedToIPv6 ? address.MapToIPv4() : address).ToString();
+        }
+
         public static string GetDomain(this HttpRequest request) {
             if (request.Headers.TryGetValue("X-Forwarded-Host", out var forwardedHost)) {
                 return forwardedHost.ToString();
