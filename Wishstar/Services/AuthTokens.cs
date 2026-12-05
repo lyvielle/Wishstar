@@ -44,7 +44,8 @@ namespace Wishstar.Services {
             }
 
             User? candidate = WishDatabase.Load().GetUserById(userId);
-            if (candidate == null) {
+            // Not (yet) approved by an admin: no session, even with an otherwise valid cookie.
+            if (candidate == null || !candidate.IsApproved) {
                 return false;
             }
 

@@ -211,7 +211,7 @@
         }
     };
 
-    // The login page is static (no Blazor circuit), so its form is handled here.
+    // The login and register pages are static (no Blazor circuit), so their forms are handled here.
     document.addEventListener('submit', async (event) => {
         const form = event.target;
         if (!(form instanceof HTMLFormElement)) return;
@@ -222,32 +222,42 @@
             return;
         }
 
-        if (!form.hasAttribute('data-login-form')) return;
+        const endpoint = form.dataset.authForm;
+        if (!endpoint) return;
         event.preventDefault();
 
         const button = form.querySelector('button[type="submit"]');
-        const error = form.querySelector('[data-login-error]');
+        const error = form.querySelector('[data-auth-error]');
         const original = button.innerHTML;
         button.disabled = true;
-        button.innerHTML = '<i class="fas fa-circle-notch fa-spin" aria-hidden="true"></i> <span>Signing in…</span>';
+        button.innerHTML = '<i class="fas fa-circle-notch fa-spin" aria-hidden="true"></i> <span>Please wait…</span>';
         error.hidden = true;
 
         try {
-            const response = await fetch('/api/login', {
+            const body = Object.fromEntries(new FormData(form));
+            if (body.email) body.email = body.email.trim();
+            const response = await fetch(endpoint, {
                 method: 'POST',
                 credentials: 'same-origin',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ email: form.email.value.trim(), password: form.password.value })
+                body: JSON.stringify(body)
             });
 
             if (response.ok) {
+                const data = await response.json().catch(() => ({}));
+                if (data.approved === false) {
+                    // Registered, but an admin has to approve the account first.
+                    form.hidden = true;
+                    document.querySelector('[data-auth-done]').hidden = false;
+                    return;
+                }
                 location.replace(form.dataset.returnUrl || '/wishlist');
                 return;
             }
 
             error.textContent = response.status === 429
                 ? 'Too many attempts. Please wait a few minutes and try again.'
-                : 'Invalid email or password.';
+                : ((await response.text()).replace(/^"|"$/g, '') || 'Something went wrong. Please try again.');
         } catch {
             error.textContent = 'Could not reach the server. Check your connection and try again.';
         }

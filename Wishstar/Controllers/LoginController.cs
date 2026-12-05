@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Wishstar.Extensions;
 using Wishstar.Models;
@@ -10,7 +10,7 @@ namespace Wishstar.Controllers {
     public class LoginController(ILogger<LoginController> logger) : ControllerBase {
         private readonly ILogger<LoginController> _Logger = logger;
 
-        public record class LoginRequest(string Email, string Password);
+        public record class LoginRequest(string? Email, string? Password);
 
         [HttpPost("login")]
         [EnableRateLimiting(RateLimitPolicies.Login)]
@@ -36,6 +36,10 @@ namespace Wishstar.Controllers {
                 return Unauthorized("Invalid email or password");
             }
 
+            if (!user.IsApproved) {
+                return StatusCode(StatusCodes.Status403Forbidden, "Your account is waiting for approval by an admin.");
+            }
+
             if (needsRehash) {
                 database.SetPasswordHash(user.UserId, PasswordHasher.Hash(request.Password));
                 _Logger.LogInformation("Upgraded password hash of user {UserId} to PBKDF2", user.UserId);
@@ -46,6 +50,25 @@ namespace Wishstar.Controllers {
 
             _Logger.LogInformation("User {UserId} logged in", user.UserId);
             return Ok();
+        }
+
+        public record class RegisterRequest(string? InviteCode, string? Username, string? Email, string? Password);
+
+        [HttpPost("register")]
+        [EnableRateLimiting(RateLimitPolicies.Login)]
+        public IActionResult Register([FromBody] RegisterRequest request) {
+            var result = RegistrationService.Register(request.InviteCode, request.Username, request.Email, request.Password);
+            if (!result.Success || result.User is not { } user) {
+                _Logger.LogWarning("Failed registration from {Ip}: {Error}", HttpContext.Connection.RemoteIpAddress, result.Error);
+                return BadRequest(result.Error);
+            }
+
+            _Logger.LogInformation("User {UserId} registered (admin: {IsAdmin}, approved: {IsApproved})", user.UserId, user.IsAdmin, user.IsApproved);
+            if (user.IsApproved) {
+                Response.Cookies.Append(AppConfig.AuthCookieName, AuthTokens.Create(user), AuthTokens.CreateCookieOptions());
+            }
+
+            return Ok(new { approved = user.IsApproved });
         }
 
         [HttpPost("logout")]

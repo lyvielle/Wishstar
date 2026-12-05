@@ -14,8 +14,8 @@
             <h1>Welcome back</h1>
         </div>
 
-        <form class="form" data-login-form data-return-url="@ReturnTo" method="post" action="/login" novalidate>
-            <div class="alert alert-error" data-login-error role="alert" hidden></div>
+        <form class="form" data-auth-form="/api/login" data-return-url="@ReturnTo" method="post" action="/login" novalidate>
+            <div class="alert alert-error" data-auth-error role="alert" hidden></div>
 
             <div class="field">
                 <label for="email">Email</label>
@@ -34,6 +34,11 @@
                 <span>Sign in</span>
             </button>
         </form>
+
+        <p class="login-switch muted">
+            @(RegistrationService.IsFirstUser ? "No account yet?" : "Got an invite code?")
+            <a class="link-btn" href="/register">Create an account</a>
+        </p>
 
         <a class="link-btn login-back" href="/wishlist">
             <i class="fas fa-arrow-left" aria-hidden="true"></i> Back to the wishlist

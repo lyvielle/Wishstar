@@ -88,7 +88,7 @@ namespace Wishstar.Components.Pages {
         #region Filtering
 
         private void ApplyFilters() {
-            _users = Database.GetUsers();
+            _users = [.. Database.GetUsers().Where(u => u.IsApproved)];
             _vendors = [.. Database.GetVendors().OrderBy(v => v.VendorId != Models.Vendor.GetUnspecified().VendorId).ThenBy(v => v.VendorName, StringComparer.CurrentCultureIgnoreCase)];
             _categories = [.. Database.GetCategories().OrderBy(c => c.CategoryId != WishCategory.GetUncategorized().CategoryId).ThenBy(c => c.CategoryName, StringComparer.CurrentCultureIgnoreCase)];
 

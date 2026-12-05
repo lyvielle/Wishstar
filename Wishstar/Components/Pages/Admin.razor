@@ -1,0 +1,163 @@
+@page "/admin"
+@inject NavigationManager NavigationManager
+@inject IJSRuntime JS
+@inject UserSession Session
+
+<PageTitle>💫 Admin – Wishstar</PageTitle>
+
+@if (Session.User is { IsAdmin: true })
+{
+    <FormPage Title="Admin" Error="@_error" OnBack="GoBackAsync">
+        <section class="admin-section">
+            <div class="field field-switch">
+                <label class="switch">
+                    <input type="checkbox" checked="@RegistrationService.RequireApproval" @onchange="OnRequireApprovalChanged" />
+                    <span class="switch-track" aria-hidden="true"></span>
+                    <span>
+                        <strong>Approve new accounts</strong>
+                        <small>New accounts can only sign in after you approve them</small>
+                    </span>
+                </label>
+            </div>
+        </section>
+
+        @if (_pending.Length > 0)
+        {
+            <section class="admin-section" aria-labelledby="pending-title">
+                <h2 id="pending-title">Waiting for approval</h2>
+                <ul class="admin-list">
+                    @foreach (var user in _pending)
+                    {
+                        <li>
+                            <span class="admin-item">
+                                <strong>@user.Username</strong>
+                                <small class="muted">@user.Email</small>
+                            </span>
+                            <button type="button" class="btn btn-ghost" @onclick="() => Decline(user)">Decline</button>
+                            <button type="button" class="btn btn-primary" @onclick="() => Approve(user)">
+                                <i class="fas fa-check" aria-hidden="true"></i>
+                                <span>Approve</span>
+                            </button>
+                        </li>
+                    }
+                </ul>
+            </section>
+        }
+
+        <section class="admin-section" aria-labelledby="codes-title">
+            <h2 id="codes-title">Invite codes</h2>
+            <p class="muted">Each code works for one new account. Share it, then they sign up at <strong>/register</strong>.</p>
+            @if (_codes.Length > 0)
+            {
+                <ul class="admin-list">
+                    @foreach (var invite in _codes)
+                    {
+                        <li>
+                            <code class="invite-code">@invite</code>
+                            <button type="button" class="btn btn-soft" @onclick="() => CopyAsync(invite)">
+                                <i class="fas @(_copied == invite ? "fa-check" : "fa-copy")" aria-hidden="true"></i>
+                                <span>@(_copied == invite ? "Copied" : "Copy")</span>
+                            </button>
+                            <button type="button" class="btn btn-ghost btn-icon" title="Delete code" aria-label="@($"Delete code {invite}")"
+                                    @onclick="() => DeleteCode(invite)">
+                                <i class="fas fa-trash" aria-hidden="true"></i>
+                            </button>
+                        </li>
+                    }
+                </ul>
+            }
+            <button type="button" class="btn btn-soft" @onclick="CreateCode">
+                <i class="fas fa-plus" aria-hidden="true"></i>
+                <span>New invite code</span>
+            </button>
+        </section>
+    </FormPage>
+}
+
+@code {
+    private string[] _codes = [];
+    private User[] _pending = [];
+    private string? _copied;
+    private string? _error;
+
+    protected override void OnInitialized()
+    {
+        if (Session.User is not { } user)
+        {
+            NavigationManager.RedirectToLogin();
+            return;
+        }
+
+        if (!user.IsAdmin)
+        {
+            NavigationManager.NavigateTo(NavigationHelper.Home, replace: true);
+            return;
+        }
+
+        Reload();
+    }
+
+    private void Reload()
+    {
+        _codes = RegistrationService.GetInviteCodes();
+        _pending = RegistrationService.GetPendingUsers();
+    }
+
+    // Every action re-checks the role: the page could stay open after the account lost admin rights.
+    private bool IsAdmin => Session.User is { IsAdmin: true };
+
+    private void OnRequireApprovalChanged(ChangeEventArgs e)
+    {
+        if (IsAdmin) RegistrationService.RequireApproval = e.Value is true;
+    }
+
+    private void CreateCode()
+    {
+        if (!IsAdmin) return;
+        RegistrationService.CreateInviteCode();
+        Reload();
+    }
+
+    private void DeleteCode(string code)
+    {
+        if (!IsAdmin) return;
+        RegistrationService.DeleteInviteCode(code);
+        Reload();
+    }
+
+    private void Approve(User user)
+    {
+        if (!IsAdmin) return;
+        RegistrationService.Approve(user.UserId);
+        Reload();
+    }
+
+    private void Decline(User user)
+    {
+        if (!IsAdmin) return;
+        RegistrationService.Decline(user.UserId);
+        Reload();
+    }
+
+    private async Task CopyAsync(string code)
+    {
+        _error = null;
+        try
+        {
+            await JS.InvokeVoidAsync("navigator.clipboard.writeText", code);
+            _copied = code;
+        }
+        catch (JSException)
+        {
+            _error = "Copying is not allowed here. Please select the code and copy it by hand.";
+        }
+    }
+
+    private async Task GoBackAsync()
+    {
+        if (!await JS.InvokeAsync<bool>("wishstar.nav.back"))
+        {
+            NavigationManager.NavigateTo(NavigationHelper.Home, replace: true);
+        }
+    }
+}

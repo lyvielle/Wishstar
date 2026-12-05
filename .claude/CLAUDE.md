@@ -8,6 +8,11 @@ Blazor Server wishlist app (.NET), deployed with `docker compose up -d --build`.
 - Styles: single `Wishstar/wwwroot/app.css` with theme tokens (dark × pink theme).
 - Image uploads go through hidden `<input type="file">` + `wishstar.upload.*` (client downscale → `/api/icon/upload` or `/api/import/screenshot`).
 - Pasting an image (Ctrl+V) on the wish form: `wishstar.paste` holds the file, the page asks "product photo" vs "import", then `paste.attach` puts it into the matching input and the existing handler runs.
+- Accounts: `User.IsAdmin` / `IsApproved` in `users.json`; invite codes + "require approval" flag in `registration.json`
+  (`RegistrationService`). `/register` and `/login` are static pages posting via the `data-auth-form` handler in app.js;
+  `/admin` is the admin panel. Unapproved users are rejected in `AuthTokens.TryValidate`.
+- Data lives in `/srv/wishstar/data` on the server (`content/cfg/*.json`). Config is cached in memory and rewritten on
+  save, so manual JSON edits must be done with the container stopped.
 
 ## Git
 - Commit and push as the user (git user `lyvielle`), directly to `main`, using `git`/`gh`.

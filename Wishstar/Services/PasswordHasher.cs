@@ -54,6 +54,12 @@ namespace Wishstar.Services {
             return false;
         }
 
+        /// <summary>True when the stored value is a real hash someone can log in with (not a placeholder).</summary>
+        public static bool IsUsableHash(string? storedHash) {
+            return !string.IsNullOrEmpty(storedHash)
+                && (storedHash.StartsWith(Prefix + "$", StringComparison.Ordinal) || (storedHash.Length == 64 && storedHash.All(Uri.IsHexDigit)));
+        }
+
         /// <summary>Burns roughly the same CPU time as a real verification (prevents user enumeration by timing).</summary>
         public static void SimulateVerify() {
             Rfc2898DeriveBytes.Pbkdf2("dummy"u8, new byte[SaltSize], Iterations, HashAlgorithmName.SHA256, HashSize);

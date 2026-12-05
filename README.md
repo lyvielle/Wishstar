@@ -61,7 +61,10 @@ Vendors and categories can be created on-the-fly through dedicated interfaces, a
 ### Privacy & Access Control
 
 - Secure login with email and password
-- User accounts created server-side only (no public registration)
+- Registration by invite only: the admin creates one-time 5-character invite codes in the admin panel
+  (shield icon in the header) and shares them; new users sign up at `/register`
+- The first account registered on a fresh installation becomes the admin (no invite code needed)
+- Optional: require admin approval of new accounts before they can sign in (switch in the admin panel)
 - Edit or delete wishes when logged in (indicated by icons near each item)
 - Control wish visibility with the "Private Item" toggle
 

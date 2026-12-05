@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Text;
 using Wishstar.Configs;
 using Wishstar.Models;
@@ -41,13 +41,6 @@ namespace Wishstar {
                     if (_VendorConfig.Vendors.Count == 0) {
                         _VendorConfig.Vendors.Add(Vendor.GetUnspecified());
                         _VendorConfig.Save();
-                    }
-
-                    if (_UserConfig.Users.Count == 0) {
-                        // Placeholder account that cannot log in until a real password hash is set
-                        // (see README: `dotnet Wishstar.dll hash-password`).
-                        _UserConfig.Users.Add(new User(IdGenerator.GetNumericalId(), "Default", "default@default.com", "replace-me", CurrencyType.EUR));
-                        _UserConfig.Save();
                     }
 
                     int migrated = MigrateRatingsFromNames();
@@ -202,6 +195,15 @@ namespace Wishstar {
                     user.PreferredCurrency = currency;
                     _UserConfig.Save();
                 }
+            }
+        }
+
+        public void SetApproved(int userId, bool approved) {
+            lock (_Sync) {
+                var user = _UserConfig.Users.FirstOrDefault(u => u.UserId == userId)
+                    ?? throw new InvalidOperationException("User not found");
+                user.IsApproved = approved;
+                _UserConfig.Save();
             }
         }
 
