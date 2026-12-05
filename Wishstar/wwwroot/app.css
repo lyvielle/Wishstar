@@ -776,6 +776,22 @@ textarea.input {
     gap: 0.5rem;
 }
 
+/* Card overlays only show on hover (or keyboard focus); touch screens can't hover, so they keep them visible. */
+@media (hover: hover) {
+    .badge-private,
+    .wish-actions {
+        opacity: 0;
+        transition: opacity 0.15s ease;
+    }
+
+    .wish-card:hover .badge-private,
+    .wish-card:hover .wish-actions,
+    .wish-card:focus-within .badge-private,
+    .wish-card:focus-within .wish-actions {
+        opacity: 1;
+    }
+}
+
 .icon-btn {
     display: grid;
     place-items: center;
