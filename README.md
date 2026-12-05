@@ -92,7 +92,20 @@ SERVER_URL=wishes.example.com HOST_PORT=8080 DATA_DIR=/srv/wishstar/data docker 
 ```
 
 The variables can also go into a `.env` file next to `docker-compose.yml`. Everything the app stores lives in
-`DATA_DIR` on the host (default `/srv/wishstar/data`, mounted to `/app/app` in the container):
+`DATA_DIR` on the host (default `/srv/wishstar/data`, mounted to `/app/app` in the container).
+
+To run several instances on one host, give each its own `CONTAINER_NAME` (default `wishstar`), `HOST_PORT`,
+`DATA_DIR` and compose project name (`COMPOSE_PROJECT_NAME`, or a separate folder), e.g. in its `.env`:
+
+```sh
+COMPOSE_PROJECT_NAME=wishstar-family
+CONTAINER_NAME=wishstar-family
+HOST_PORT=8081
+DATA_DIR=/srv/wishstar-family/data
+SERVER_URL=family.example.com
+```
+
+What lives in `DATA_DIR`:
 
 | Path | Content |
 | --- | --- |
@@ -107,7 +120,7 @@ Everyone else signs up with an invite code from the admin panel. Accounts can al
 `content/cfg/users.json` (stop the container first); generate a value for the `Token` (password) field with:
 
 ```sh
-docker exec -it wishstar dotnet Wishstar.dll hash-password
+docker exec -it wishstar dotnet Wishstar.dll hash-password   # or your CONTAINER_NAME
 ```
 
 Passwords are stored as salted PBKDF2 hashes. Older unsalted SHA-256 hashes still work and are upgraded

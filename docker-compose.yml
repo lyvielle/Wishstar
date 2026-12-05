@@ -1,7 +1,8 @@
 services:
   wishstar:
     image: wishstar:latest
-    container_name: wishstar
+    # Must be unique per instance on the same host.
+    container_name: ${CONTAINER_NAME:-wishstar}
     hostname: wishstar
     stop_grace_period: 90s
     build:
