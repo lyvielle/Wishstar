@@ -139,6 +139,11 @@ h1:focus {
     outline: none;
 }
 
+/* Classes like .alert set display, which would otherwise override the hidden attribute. */
+[hidden] {
+    display: none !important;
+}
+
 .visually-hidden {
     position: absolute !important;
     width: 1px;

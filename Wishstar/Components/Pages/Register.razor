@@ -54,6 +54,12 @@
                        minlength="@RegistrationService.MinPasswordLength" placeholder="At least @RegistrationService.MinPasswordLength characters" required />
             </div>
 
+            <div class="field">
+                <label for="password-confirm">Repeat password</label>
+                <input id="password-confirm" name="passwordConfirm" class="input" type="password" autocomplete="new-password"
+                       placeholder="Same password again" required />
+            </div>
+
             <button type="submit" class="btn btn-primary btn-block">
                 <i class="fas fa-user-plus" aria-hidden="true"></i>
                 <span>Create account</span>

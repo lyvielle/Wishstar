@@ -52,11 +52,15 @@ namespace Wishstar.Controllers {
             return Ok();
         }
 
-        public record class RegisterRequest(string? InviteCode, string? Username, string? Email, string? Password);
+        public record class RegisterRequest(string? InviteCode, string? Username, string? Email, string? Password, string? PasswordConfirm);
 
         [HttpPost("register")]
         [EnableRateLimiting(RateLimitPolicies.Login)]
         public IActionResult Register([FromBody] RegisterRequest request) {
+            if (request.Password != request.PasswordConfirm) {
+                return BadRequest("The passwords don't match.");
+            }
+
             var result = RegistrationService.Register(request.InviteCode, request.Username, request.Email, request.Password);
             if (!result.Success || result.User is not { } user) {
                 _Logger.LogWarning("Failed registration from {Ip}: {Error}", HttpContext.Connection.RemoteIpAddress, result.Error);
