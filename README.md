@@ -88,10 +88,11 @@ Chrome/Edge). It then runs in its own window, loads faster on repeat visits and 
 ### Running with Docker
 
 ```sh
-SERVER_URL=wishes.example.com HOST_PORT=8080 docker compose up -d --build
+SERVER_URL=wishes.example.com HOST_PORT=8080 DATA_DIR=/srv/wishstar/data docker compose up -d --build
 ```
 
-Everything the app stores lives in the mounted volume (`/srv/wishstar/data` → `/app/app`):
+The variables can also go into a `.env` file next to `docker-compose.yml`. Everything the app stores lives in
+`DATA_DIR` on the host (default `/srv/wishstar/data`, mounted to `/app/app` in the container):
 
 | Path | Content |
 | --- | --- |
@@ -101,8 +102,9 @@ Everything the app stores lives in the mounted volume (`/srv/wishstar/data` → 
 
 ### Creating users
 
-Accounts are created by editing `content/cfg/users.json` (the app creates a placeholder user on first start).
-Generate the value for the `Token` field with:
+On a fresh installation, open `/register`: the first account needs no invite code and becomes the admin.
+Everyone else signs up with an invite code from the admin panel. Accounts can also be edited in
+`content/cfg/users.json` (stop the container first); generate a value for the `Token` (password) field with:
 
 ```sh
 docker exec -it wishstar dotnet Wishstar.dll hash-password

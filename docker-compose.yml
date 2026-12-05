@@ -12,5 +12,6 @@ services:
     ports:
       - "${HOST_PORT}:8080"
     volumes:
-      - /srv/wishstar/data:/app/app
+      # Host folder for all persistent data (config, photos, keys).
+      - ${DATA_DIR:-/srv/wishstar/data}:/app/app
     restart: unless-stopped
