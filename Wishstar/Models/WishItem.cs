@@ -28,6 +28,9 @@ namespace Wishstar.Models {
         /// </summary>
         public int Rating { get; set; } = 0;
 
+        /// <summary>Similar products are fine too, not only this exact one. Missing in older wishes.json = false.</summary>
+        public bool AlternativesOkay { get; set; }
+
         public static WishItem CreateDefault(int userId) {
             return new(IdGenerator.GetNumericalId(),
                 itemName: string.Empty, itemDescription: string.Empty, itemPrice: Price.CreateDefault(),

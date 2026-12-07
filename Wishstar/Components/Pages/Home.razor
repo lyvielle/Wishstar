@@ -269,9 +269,20 @@
                             {
                                 <p class="wish-desc">@wish.ItemDescription</p>
                             }
-                            @if (item.CategoryName != null)
+                            @if (item.CategoryName != null || wish.AlternativesOkay)
                             {
-                                <span class="chip">@item.CategoryName</span>
+                                <div class="wish-chips">
+                                    @if (item.CategoryName != null)
+                                    {
+                                        <span class="chip">@item.CategoryName</span>
+                                    }
+                                    @if (wish.AlternativesOkay)
+                                    {
+                                        <span class="chip chip-outline" title="@T("Similar products are fine too")">
+                                            <i class="fas fa-shuffle" aria-hidden="true"></i> @T("Alternatives okay")
+                                        </span>
+                                    }
+                                </div>
                             }
                             <div class="wish-footer">
                                 <span class="wish-price">@wish.ItemPrice.ToString(DisplayCurrency)</span>

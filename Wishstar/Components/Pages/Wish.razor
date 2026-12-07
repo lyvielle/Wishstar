@@ -151,6 +151,17 @@ else if (_wish != null)
                         </span>
                     </label>
                 </div>
+
+                <div class="field field-switch">
+                    <label class="switch">
+                        <input type="checkbox" @bind="_wish.AlternativesOkay" />
+                        <span class="switch-track" aria-hidden="true"></span>
+                        <span>
+                            <strong>@T("Alternatives okay")</strong>
+                            <small>@T("Similar products are fine too")</small>
+                        </span>
+                    </label>
+                </div>
             </div>
 
             <div class="form-actions">

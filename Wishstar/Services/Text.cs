@@ -94,6 +94,8 @@ namespace Wishstar.Services {
             ["New vendor"] = "Neuer Händler",
             ["New category"] = "Neue Kategorie",
             ["Only visible when logged in"] = "Nur angemeldet sichtbar",
+            ["Alternatives okay"] = "Alternativen okay",
+            ["Similar products are fine too"] = "Ähnliches geht auch",
             ["Cancel"] = "Abbrechen",
             ["Saving…"] = "Speichert…",
             ["Save wish"] = "Wunsch speichern",

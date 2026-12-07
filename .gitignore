@@ -22,3 +22,5 @@ app/
 # Exclude package directories
 packages/
 wishstar.tar
+# Playwright MCP screenshots/snapshots
+.playwright-mcp/

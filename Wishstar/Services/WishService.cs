@@ -58,9 +58,9 @@ namespace Wishstar.Services {
 
             Db.AddWish(wish);
             input.WishId = wish.WishId;
-            Log.LogInformation("{User} added wish \"{Name}\" ({WishId}): {Price:0.00} EUR, {Rating}/5 stars, vendor {Vendor}, category {Category}, {Visibility}, {Photo} – {Link}",
+            Log.LogInformation("{User} added wish \"{Name}\" ({WishId}): {Price:0.00} EUR, {Rating}/5 stars, vendor {Vendor}, category {Category}, {Visibility}, {Alternatives}, {Photo} – {Link}",
                 actor, wish.ItemName, wish.WishId, wish.ItemPrice.EUR, wish.Rating, VendorName(wish.VendorId), CategoryName(wish.CategoryId),
-                wish.PrivateItem ? "private" : "public", wish.ImageName.Length > 0 ? "with photo" : "no photo", wish.ProductLink);
+                wish.PrivateItem ? "private" : "public", wish.AlternativesOkay ? "alternatives okay" : "this exact product", wish.ImageName.Length > 0 ? "with photo" : "no photo", wish.ProductLink);
             return ServiceResult.Ok();
         }
 
@@ -89,7 +89,8 @@ namespace Wishstar.Services {
                 ("rating", existing.Rating, wish.Rating),
                 ("vendor", VendorName(existing.VendorId), VendorName(wish.VendorId)),
                 ("category", CategoryName(existing.CategoryId), CategoryName(wish.CategoryId)),
-                ("private", existing.PrivateItem, wish.PrivateItem)));
+                ("private", existing.PrivateItem, wish.PrivateItem),
+                ("alternatives okay", existing.AlternativesOkay, wish.AlternativesOkay)));
 
             if (!string.IsNullOrEmpty(previousImage) && previousImage != wish.ImageName && !Db.IsImageReferenced(previousImage)) {
                 ImageStore.Delete(previousImage);
