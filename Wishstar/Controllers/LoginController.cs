@@ -111,7 +111,7 @@ namespace Wishstar.Controllers {
             if (others.Count > 0) {
                 Response.Cookies.Append(AppConfig.AuthCookieName, others[0].Token, AuthTokens.CreateCookieOptions());
             } else {
-                Response.Cookies.Delete(AppConfig.AuthCookieName, new CookieOptions { Path = "/", Secure = true, SameSite = SameSiteMode.Strict });
+                Response.Cookies.Delete(AppConfig.AuthCookieName, new CookieOptions { Path = "/", Secure = true, SameSite = SameSiteMode.Lax });
             }
 
             AuthTokens.WriteOthers(Response, others.Skip(1).Select(a => a.Token));

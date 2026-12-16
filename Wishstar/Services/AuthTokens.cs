@@ -83,7 +83,7 @@ namespace Wishstar.Services {
         public static void WriteOthers(HttpResponse response, IEnumerable<string> tokens) {
             string value = string.Join('.', tokens.Take(MaxAccounts - 1));
             if (value.Length == 0) {
-                response.Cookies.Delete(AppConfig.AccountsCookieName, new CookieOptions { Path = "/", Secure = true, SameSite = SameSiteMode.Strict });
+                response.Cookies.Delete(AppConfig.AccountsCookieName, new CookieOptions { Path = "/", Secure = true, SameSite = SameSiteMode.Lax });
             } else {
                 response.Cookies.Append(AppConfig.AccountsCookieName, value, CreateCookieOptions());
             }
@@ -93,7 +93,9 @@ namespace Wishstar.Services {
             return new CookieOptions {
                 HttpOnly = true,
                 Secure = true,
-                SameSite = SameSiteMode.Strict,
+                // Not Strict: Android sends no Strict cookies when the installed app is opened from the home screen.
+                // Lax still keeps them off other sites' POSTs, API calls and the Blazor socket.
+                SameSite = SameSiteMode.Lax,
                 Path = "/",
                 IsEssential = true,
                 Expires = DateTimeOffset.UtcNow.Add(AppConfig.AuthLifetime)
