@@ -112,6 +112,16 @@ body {
     -webkit-tap-highlight-color: transparent;
 }
 
+/* Solid page colour under the gradient. Chrome can't read a gradient as "the page colour", and so falls back to white,
+   e.g. for the area under Android's gesture bar. */
+html {
+    background-color: #FFFAFB;
+}
+
+:root[data-theme="dark"] {
+    background-color: #120D11;
+}
+
 h1, h2, h3 {
     line-height: 1.25;
     margin: 0;
