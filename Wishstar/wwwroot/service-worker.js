@@ -1,7 +1,7 @@
 // Wishstar service worker: makes the app installable, speeds up repeat visits and shows an offline page.
 // Pages themselves are always fetched from the network (Blazor Server needs the live connection);
 // static assets and wish images are served from cache.
-const VERSION = 'v4';
+const VERSION = 'v5';
 const SHELL_CACHE = `wishstar-shell-${VERSION}`;
 const STATIC_CACHE = `wishstar-static-${VERSION}`;
 const IMAGE_CACHE = `wishstar-img-${VERSION}`;

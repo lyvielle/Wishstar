@@ -6,7 +6,7 @@
     const KEY = 'wishstar:theme';
     const NIGHT_STARTS = 20; // 20:00
     const NIGHT_ENDS = 7;    // 07:00
-    const THEME_COLORS = { light: '#FE8069', dark: '#1B1218' };
+    const THEME_COLORS = { light: '#FFF0F3', dark: '#1B1218' };
 
     const read = () => {
         try {
