@@ -1,0 +1,32 @@
+{
+  "brand": "Wishstar",
+  "tagline": "A private wishlist for the things you're dreaming of",
+  "brief": "A self-hosted wishlist app for friends and family: collect wishes, keep some private, add wishes for each other. It should feel warm, playful and personal, and look at home in both the light and dark theme.",
+  "adjectives": ["warm", "playful", "personal", "giving"],
+  "criteria": "Two colours that hold up on the light (#FFF0F3) and dark (#1B1218) pages, readable at 16 px, works in one colour.",
+  "industry": "consumer-app",
+  "nav": ["My wishes", "Friends", "Add a wish"],
+  "brand_color": "#E0527C",
+  "tile_color": "#2A1F26",
+  "greyscale": false,
+  "final": true,
+  "designer": "Lyvielle",
+  "concepts": [
+    {
+      "name": "Gift Star",
+      "symbol": "final/wishstar-symbol.svg",
+      "lockup": "final/wishstar-horizontal.svg",
+      "symbol_on_tile": "final/wishstar-symbol.svg",
+      "symbol_on_dark": "final/wishstar-symbol.svg",
+      "lockup_on_dark": "final/wishstar-horizontal.svg",
+      "idea": "A star tied with a bow: the wish is the gift.",
+      "rationale": [
+        "Gold star keeps the old banner's star; rose bow matches the app's pink",
+        "Rose and gold are chosen to read on both theme backgrounds; in the app the bow follows the theme's ink colour",
+        "No ribbon tails, so one drawing holds from 16 px to a banner"
+      ]
+    }
+  ],
+  "recommendation": "Gift Star, rose #E0527C + gold #FFAE2B, wordmark in Cantarell Bold (outlined) with a star for the i's dot.",
+  "next_steps": ["Use the masters in design/logo/final", "Run a trademark search before wider use"]
+}

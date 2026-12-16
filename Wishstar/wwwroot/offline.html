@@ -25,6 +25,7 @@
         }
         .icon { font-size: 3rem; }
         .logo { color: var(--primary-ink); font-size: 1.4rem; font-weight: 600; margin-bottom: 1rem; }
+        .logo-mark { --logo-bow: var(--primary-ink); width: 1.25em; height: 1.25em; margin-right: 0.25em; vertical-align: -0.25em; }
         p { line-height: 1.5; }
         a {
             display: inline-block; margin-top: 1rem; padding: 0.8rem 2rem; border-radius: 2rem;
@@ -34,7 +35,7 @@
 </head>
 <body>
     <main class="card">
-        <div class="logo">💫 Wishstar</div>
+        <div class="logo"><svg class="logo-mark" aria-hidden="true"><use href="/resources/logo-mark.svg#mark"></use></svg>Wishstar</div>
         <div class="icon" aria-hidden="true">🌙</div>
         <h1>You're offline</h1>
         <p>Wishstar needs an internet connection. Your wishes are safe – try again once you're back online.</p>

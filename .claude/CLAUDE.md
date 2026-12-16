@@ -8,6 +8,8 @@ Blazor Server wishlist app (.NET), deployed with `docker compose up -d --build`.
 - Styles: single `Wishstar/wwwroot/app.css` with theme tokens (dark × pink theme).
   Spacing sits on a 4px grid (rem in steps of 0.25), font sizes on a fixed scale (0.75–1.5rem), weights ≤ 600, no pink glows.
   Phones (≤ 600px): wishlist and form pages go edge to edge; check 320px width (header is tight there).
+- Logo ("Gift Star"): masters + usage notes in `design/logo/` (`build.py` regenerates them, the `resources/logo-mark.svg` sprite and the banner).
+  Headers show it via `<svg class="logo-mark"><use href="/resources/logo-mark.svg#mark">`; the bow takes `--logo-bow` (= `--primary-ink`).
 - Image uploads go through hidden `<input type="file">` + `wishstar.upload.*` (client downscale → `/api/icon/upload` or `/api/import/screenshot`).
 - Wishes for others: new-wish form has a "Wish for" select; `WishService.AddWish` sets `WishItem.AddedByUserId` (shown on the edit page).
 - Vendors have `CategoryIds` (empty = all categories); the wish form filters vendor/category selects by each other, with a

@@ -223,6 +223,14 @@ h1:focus {
     text-overflow: ellipsis;
 }
 
+.logo-mark {
+    --logo-bow: var(--primary-ink);
+    width: 1.25em;
+    height: 1.25em;
+    margin-right: 0.25em;
+    vertical-align: -0.25em;
+}
+
 .header-actions {
     display: flex;
     align-items: center;
