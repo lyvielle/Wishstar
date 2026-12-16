@@ -17,6 +17,10 @@ namespace Wishstar.Configs {
         [JsonInclude]
         public bool LinkPreviews { get; set; } = true;
 
+        /// <summary>Signed-in users may add wishes to another user's list.</summary>
+        [JsonInclude]
+        public bool WishesForOthers { get; set; } = true;
+
         /// <summary>Unused one-time invite codes.</summary>
         [JsonInclude]
         public List<string> InviteCodes { get; set; } = [];

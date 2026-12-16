@@ -23,6 +23,24 @@
                        placeholder="https://example.com" @bind="_vendor.Website" />
             </div>
 
+            @if (_categories.Length > 0)
+            {
+                <fieldset class="field">
+                    <legend class="field-label">@T("Categories")</legend>
+                    <small class="muted">@T("The wish form only suggests this vendor for these categories. None selected: all categories.")</small>
+                    <div class="chip-choices">
+                        @foreach (var category in _categories)
+                        {
+                            <label class="chip-choice">
+                                <input type="checkbox" checked="@_vendor.CategoryIds.Contains(category.CategoryId)"
+                                       @onchange="e => ToggleCategory(category.CategoryId, e.Value is true)" />
+                                <span>@category.CategoryName</span>
+                            </label>
+                        }
+                    </div>
+                </fieldset>
+            }
+
             <div class="form-actions">
                 @if (IsEdit)
                 {
@@ -55,6 +73,10 @@ else if (_notFound)
     [SupplyParameterFromQuery] public string? ReturnUrl { get; set; }
 
     private Models.Vendor? _vendor;
+    // Without "Uncategorized": it's offered for every vendor.
+    private readonly WishCategory[] _categories = [.. WishDatabase.Load().GetCategories()
+        .Where(c => c.CategoryId != WishCategory.GetUncategorized().CategoryId)
+        .OrderBy(c => c.CategoryName, StringComparer.CurrentCultureIgnoreCase)];
     private ConfirmDialog? _confirm;
     private string? _error;
     private bool _saving;
@@ -86,6 +108,12 @@ else if (_notFound)
         }
     }
 
+    private void ToggleCategory(int categoryId, bool on)
+    {
+        _vendor?.CategoryIds.Remove(categoryId);
+        if (on) _vendor?.CategoryIds.Add(categoryId);
+    }
+
     private async Task SaveAsync()
     {
         if (_vendor == null || _saving || Session.User is not { } user)
@@ -111,14 +139,14 @@ else if (_notFound)
         await GoBackAsync();
     }
 
-    private void ConfirmDelete()
+    private Task ConfirmDelete(MouseEventArgs e)
     {
         if (_vendor == null || _confirm == null)
         {
-            return;
+            return Task.CompletedTask;
         }
 
-        _confirm.Show(T("\"{0}\" will be deleted. Its wishes keep existing without a vendor.", _vendor.VendorName), async () =>
+        return _confirm.Show(T("\"{0}\" will be deleted. Its wishes keep existing without a vendor.", _vendor.VendorName), async () =>
         {
             if (Session.User is not { } user)
             {
@@ -133,7 +161,7 @@ else if (_notFound)
             }
 
             await GoBackAsync();
-        });
+        }, e.ShiftKey);
     }
 
     private async Task GoBackAsync()

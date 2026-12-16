@@ -199,6 +199,28 @@
         }
     };
 
+    // ------------------------------------------------------------------ picker
+    const picker = {
+        /** Opens a <select>'s list (after "Show all" was picked). Needs a recent click; silently skipped otherwise. */
+        open(select) {
+            if (!select) return;
+            select.focus();
+            try { select.showPicker(); } catch { /* unsupported or no user activation */ }
+        }
+    };
+
+    // ------------------------------------------------------------------ wish card taps
+    // Touch screens can't hover: the first tap on a card shows its edit/delete buttons, the next one opens the link.
+    document.addEventListener('click', (event) => {
+        if (!matchMedia('(hover: none)').matches || !(event.target instanceof Element)) return;
+        const card = event.target.closest('.wish-card');
+        document.querySelectorAll('.wish-card.is-active').forEach(c => { if (c !== card) c.classList.remove('is-active'); });
+        if (!card || card.classList.contains('is-active') || !card.querySelector('.wish-actions')) return;
+        card.classList.add('is-active');
+        event.preventDefault();
+        event.stopPropagation();
+    }, true);
+
     // ------------------------------------------------------------------ auth
     const IMAGE_CACHE_PREFIX = 'wishstar-img';
 
@@ -334,7 +356,7 @@
     window.addEventListener('online', () => { if (reconnectState === 'failed') reconnectNow(); });
 
     // ------------------------------------------------------------------ start
-    window.wishstar = { storage, scroll, nav, upload, paste, auth };
+    window.wishstar = { storage, scroll, nav, upload, paste, picker, auth };
 
     if (!window.Blazor) {
         console.error('Wishstar: _framework/blazor.web.js failed to load; interactive features are unavailable.');

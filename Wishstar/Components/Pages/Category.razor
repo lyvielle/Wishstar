@@ -111,14 +111,14 @@ else if (_notFound)
         await GoBackAsync();
     }
 
-    private void ConfirmDelete()
+    private Task ConfirmDelete(MouseEventArgs e)
     {
         if (_category == null || _confirm == null)
         {
-            return;
+            return Task.CompletedTask;
         }
 
-        _confirm.Show(T("\"{0}\" will be deleted. Its wishes are moved to \"Uncategorized\".", _category.CategoryName), async () =>
+        return _confirm.Show(T("\"{0}\" will be deleted. Its wishes are moved to \"Uncategorized\".", _category.CategoryName), async () =>
         {
             if (Session.User is not { } user)
             {
@@ -133,7 +133,7 @@ else if (_notFound)
             }
 
             await GoBackAsync();
-        });
+        }, e.ShiftKey);
     }
 
     private async Task GoBackAsync()

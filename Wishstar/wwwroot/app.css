@@ -787,18 +787,23 @@ textarea.input {
     gap: 0.5rem;
 }
 
-/* Card overlays only show on hover (or keyboard focus); touch screens can't hover, so they keep them visible. */
-@media (hover: hover) {
-    .badge-private,
-    .wish-actions {
-        opacity: 0;
-        transition: opacity 0.15s ease;
-    }
+/* Card overlays only show on hover or keyboard focus; on touch screens after a first tap (.is-active, app.js). */
+.badge-private,
+.wish-actions {
+    opacity: 0;
+    transition: opacity 0.15s ease;
+}
 
+.wish-card.is-active .badge-private,
+.wish-card.is-active .wish-actions,
+.wish-card:focus-within .badge-private,
+.wish-card:focus-within .wish-actions {
+    opacity: 1;
+}
+
+@media (hover: hover) {
     .wish-card:hover .badge-private,
-    .wish-card:hover .wish-actions,
-    .wish-card:focus-within .badge-private,
-    .wish-card:focus-within .wish-actions {
+    .wish-card:hover .wish-actions {
         opacity: 1;
     }
 }
@@ -1060,6 +1065,62 @@ textarea.input {
 
 .required {
     color: var(--error);
+}
+
+fieldset.field {
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+fieldset.field legend {
+    padding: 0;
+}
+
+.chip-choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.chip-choice input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+}
+
+.chip-choice span {
+    display: inline-block;
+    padding: 0.5rem 1rem;
+    border-radius: 1rem;
+    box-shadow: inset 0 0 0 1px var(--secondary);
+    color: var(--text);
+    font-size: 0.875rem;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.chip-choice span:hover {
+    box-shadow: inset 0 0 0 1px var(--primary);
+}
+
+.chip-choice input:checked + span {
+    background: var(--secondary);
+    color: var(--primary-ink);
+    font-weight: 600;
+}
+
+.chip-choice input:focus-visible + span {
+    outline: 2px solid var(--primary-ink);
+    outline-offset: 2px;
+}
+
+.wish-added-by {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.875rem;
 }
 
 .field-grid {

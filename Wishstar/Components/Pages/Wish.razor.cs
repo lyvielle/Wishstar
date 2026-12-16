@@ -1,4 +1,6 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.JSInterop;
 using Wishstar.Components.Shared;
 using Wishstar.Models;
@@ -17,6 +19,13 @@ namespace Wishstar.Components.Pages {
         private WishItem? _wish;
         private Models.Vendor[] _vendors = [];
         private WishCategory[] _categories = [];
+        private User[] _users = [];
+        private bool _allVendors;
+        private bool _allCategories;
+        private ElementReference _vendorSelect;
+        private ElementReference _categorySelect;
+        private ElementReference? _reopen;
+        private const string ShowAll = "all";
         private ElementReference _fileInput;
         private ElementReference _screenshotInput;
         private ConfirmDialog? _confirm;
@@ -37,15 +46,39 @@ namespace Wishstar.Components.Pages {
 
         private CurrencyType Currency { get; set; } = CurrencyType.EUR;
 
-        private double _priceAmount;
+        // Kept as typed ("23.10" stays "23.10"); "," and "." both work as decimal point.
+        private string _priceText = string.Empty;
         private bool _priceDirty;
-        private double PriceAmount {
-            get => _priceAmount;
+        private string PriceText {
+            get => _priceText;
             set {
-                _priceAmount = value;
+                _priceText = value;
                 _priceDirty = true;
             }
         }
+
+        private double PriceAmount {
+            get => TryParsePrice(_priceText, out double amount) ? amount : 0;
+            set {
+                _priceText = FormatPrice(value);
+                _priceDirty = true;
+            }
+        }
+
+        private static string FormatPrice(double amount) => amount.ToString(amount % 1 == 0 ? "0" : "0.00", CultureInfo.CurrentCulture);
+
+        internal static bool TryParsePrice(string? text, out double amount) =>
+            double.TryParse((text ?? string.Empty).Trim().Replace(',', '.'), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out amount);
+
+        /// <summary>Vendors for the chosen category (unassigned vendors fit every category), unless "Show all" was picked.</summary>
+        private Models.Vendor[] VisibleVendors => _allVendors || _wish == null || _wish.CategoryId == WishCategory.GetUncategorized().CategoryId
+            ? _vendors
+            : [.. _vendors.Where(v => v.CategoryIds.Count == 0 || v.CategoryIds.Contains(_wish.CategoryId) || v.VendorId == _wish.VendorId)];
+
+        /// <summary>Categories the chosen vendor has assigned (plus "Uncategorized"), unless it has none or "Show all" was picked.</summary>
+        private WishCategory[] VisibleCategories => _allCategories || _wish == null || _vendors.FirstOrDefault(v => v.VendorId == _wish.VendorId) is not { CategoryIds.Count: > 0 } vendor
+            ? _categories
+            : [.. _categories.Where(c => c.CategoryId == WishCategory.GetUncategorized().CategoryId || vendor.CategoryIds.Contains(c.CategoryId) || c.CategoryId == _wish.CategoryId)];
 
         protected override void OnInitialized() {
             if (Session.User is not { } user) {
@@ -60,8 +93,7 @@ namespace Wishstar.Components.Pages {
                 // Coming back from creating a vendor/category: restore what was typed and select the new entry.
                 _wish = draft;
                 Currency = currency;
-                _priceAmount = price;
-                _priceDirty = true;
+                PriceAmount = price;
                 if (vendorId is int v) _wish.VendorId = v;
                 if (categoryId is int c) _wish.CategoryId = c;
                 return;
@@ -75,7 +107,7 @@ namespace Wishstar.Components.Pages {
                 }
 
                 _wish = (WishItem)existing.Clone();
-                _priceAmount = Math.Round(_wish.ItemPrice.GetPrice(Currency), 2);
+                _priceText = FormatPrice(Math.Round(_wish.ItemPrice.GetPrice(Currency), 2));
             } else {
                 _wish = WishItem.CreateDefault(user.UserId);
             }
@@ -85,6 +117,12 @@ namespace Wishstar.Components.Pages {
             if (firstRender && _wish != null) {
                 _selfRef = DotNetObjectReference.Create(this);
                 await JS.InvokeVoidAsync("wishstar.paste.listen", _selfRef);
+            }
+
+            if (_reopen is { } select) {
+                // "Show all" was picked: open the now complete list again.
+                _reopen = null;
+                await JS.InvokeVoidAsync("wishstar.picker.open", select);
             }
         }
 
@@ -126,6 +164,7 @@ namespace Wishstar.Components.Pages {
 
         private void LoadLists() {
             _vendors = [.. Database.GetVendors().OrderBy(v => v.VendorId != Models.Vendor.GetUnspecified().VendorId).ThenBy(v => v.VendorName, StringComparer.CurrentCultureIgnoreCase)];
+            _users = [.. Database.GetUsers().Where(u => u.IsApproved).OrderBy(u => u.UserId != Session.User?.UserId).ThenBy(u => u.Username, StringComparer.CurrentCultureIgnoreCase)];
             _categories = [.. Database.GetCategories().OrderBy(c => c.CategoryId != WishCategory.GetUncategorized().CategoryId).ThenBy(c => c.CategoryName, StringComparer.CurrentCultureIgnoreCase)];
         }
 
@@ -199,8 +238,30 @@ namespace Wishstar.Components.Pages {
             }
         }
 
+        private string UserName(int userId) => Database.GetUserById(userId)?.Username ?? T("someone");
+
         private static string JoinList(List<string> items) {
             return items.Count <= 1 ? string.Join(string.Empty, items) : $"{string.Join(", ", items[..^1])} {T("and")} {items[^1]}";
+        }
+
+        private void OnVendorChanged(ChangeEventArgs e) {
+            if (_wish == null) return;
+            if (e.Value?.ToString() == ShowAll) {
+                _allVendors = true;
+                _reopen = _vendorSelect;
+            } else if (int.TryParse(e.Value?.ToString(), out int id)) {
+                _wish.VendorId = id;
+            }
+        }
+
+        private void OnCategoryChanged(ChangeEventArgs e) {
+            if (_wish == null) return;
+            if (e.Value?.ToString() == ShowAll) {
+                _allCategories = true;
+                _reopen = _categorySelect;
+            } else if (int.TryParse(e.Value?.ToString(), out int id)) {
+                _wish.CategoryId = id;
+            }
         }
 
         private void OnCurrencyChanged(ChangeEventArgs e) {
@@ -245,12 +306,18 @@ namespace Wishstar.Components.Pages {
                 return;
             }
 
-            _saving = true;
             _error = null;
-
             if (_priceDirty) {
-                _wish.ItemPrice = new Price(Math.Max(0, PriceAmount), Currency);
+                if (!TryParsePrice(_priceText, out double amount)) {
+                    _error = T("Please enter a valid price.");
+                    await ScrollToTopAsync();
+                    return;
+                }
+
+                _wish.ItemPrice = new Price(Math.Round(amount, 2), Currency);
             }
+
+            _saving = true;
 
             var result = IsEdit ? WishService.UpdateWish(_wish, user) : WishService.AddWish(_wish, user);
             if (!result.Success) {
@@ -264,12 +331,12 @@ namespace Wishstar.Components.Pages {
             await GoBackAsync();
         }
 
-        private void ConfirmDelete() {
+        private Task ConfirmDelete(MouseEventArgs e) {
             if (_wish == null || _confirm == null) {
-                return;
+                return Task.CompletedTask;
             }
 
-            _confirm.Show(T("\"{0}\" will be removed from the wishlist. This cannot be undone.", _wish.ItemName), async () => {
+            return _confirm.Show(T("\"{0}\" will be removed from the wishlist. This cannot be undone.", _wish.ItemName), async () => {
                 if (Session.User is not { } user) {
                     return;
                 }
@@ -282,7 +349,7 @@ namespace Wishstar.Components.Pages {
 
                 Drafts.Clear();
                 await GoBackAsync();
-            });
+            }, e.ShiftKey);
         }
 
         private Task AddVendorAsync() => LeaveForAsync("/vendor");

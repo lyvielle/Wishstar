@@ -54,6 +54,16 @@ namespace Wishstar.Services {
             }
         }
 
+        public static bool WishesForOthers {
+            get => Config.WishesForOthers;
+            set {
+                lock (_Sync) {
+                    Config.WishesForOthers = value;
+                    Config.Save();
+                }
+            }
+        }
+
         public static string[] GetInviteCodes() {
             lock (_Sync) {
                 return [.. Config.InviteCodes];

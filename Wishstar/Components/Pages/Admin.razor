@@ -31,6 +31,16 @@
             </div>
             <div class="field field-switch">
                 <label class="switch">
+                    <input type="checkbox" checked="@RegistrationService.WishesForOthers" @onchange="OnWishesForOthersChanged" />
+                    <span class="switch-track" aria-hidden="true"></span>
+                    <span>
+                        <strong>@T("Wishes for others")</strong>
+                        <small>@T("Signed-in users can add wishes to someone else's list")</small>
+                    </span>
+                </label>
+            </div>
+            <div class="field field-switch">
+                <label class="switch">
                     <input type="checkbox" checked="@RegistrationService.RequireApproval" @onchange="OnRequireApprovalChanged" />
                     <span class="switch-track" aria-hidden="true"></span>
                     <span>
@@ -145,6 +155,13 @@
         if (!IsAdmin) return;
         RegistrationService.LinkPreviews = e.Value is true;
         LogSetting("\"Link previews\"", RegistrationService.LinkPreviews);
+    }
+
+    private void OnWishesForOthersChanged(ChangeEventArgs e)
+    {
+        if (!IsAdmin) return;
+        RegistrationService.WishesForOthers = e.Value is true;
+        LogSetting("\"Wishes for others\"", RegistrationService.WishesForOthers);
     }
 
     private void LogSetting(string setting, bool on) =>

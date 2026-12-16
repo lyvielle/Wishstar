@@ -9,8 +9,14 @@ Blazor Server wishlist app (.NET), deployed with `docker compose up -d --build`.
   Spacing sits on a 4px grid (rem in steps of 0.25), font sizes on a fixed scale (0.75–1.5rem), weights ≤ 600, no pink glows.
   Phones (≤ 600px): wishlist and form pages go edge to edge; check 320px width (header is tight there).
 - Image uploads go through hidden `<input type="file">` + `wishstar.upload.*` (client downscale → `/api/icon/upload` or `/api/import/screenshot`).
+- Wishes for others: new-wish form has a "Wish for" select; `WishService.AddWish` sets `WishItem.AddedByUserId` (shown on the edit page).
+- Vendors have `CategoryIds` (empty = all categories); the wish form filters vendor/category selects by each other, with a
+  "Show all" option that re-opens the list (`wishstar.picker.open`). Type-ahead is the browser's native select behaviour.
+- Price on the wish form is a text field (keeps "23.10", accepts "," and "."), parsed by `Wish.TryParsePrice`.
+- Delete buttons: Shift+click skips the `ConfirmDialog` (`Show(..., skip: e.ShiftKey)`).
+- Wish card edit/delete overlays show on hover/focus; on touch screens the first tap adds `.is-active` (app.js), the second opens the link.
 - Pasting an image (Ctrl+V) on the wish form: `wishstar.paste` holds the file, the page asks "product photo" vs "import", then `paste.attach` puts it into the matching input and the existing handler runs.
-- Accounts: `User.IsAdmin` / `IsApproved` in `users.json`; invite codes + "require approval", "private server" and "link previews" flags in `registration.json`
+- Accounts: `User.IsAdmin` / `IsApproved` in `users.json`; invite codes + "require approval", "private server", "link previews" and "wishes for others" flags in `registration.json`
   (`RegistrationService`). `/register` and `/login` are static pages posting via the `data-auth-form` handler in app.js;
   `/admin` is the admin panel. Unapproved users are rejected in `AuthTokens.TryValidate`.
 - Multiple accounts: `wishstar_auth` is the active account; `wishstar_accounts` holds up to 2 other tokens ('.'-separated,

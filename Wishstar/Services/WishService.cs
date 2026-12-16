@@ -48,8 +48,17 @@ namespace Wishstar.Services {
                 wish.WishId = IdGenerator.GetNumericalId();
             }
 
-            // The owner is always the logged-in user, never whatever the client sent.
-            wish.UserId = actor.UserId;
+            // The owner is the logged-in user, unless they add it for another (approved) user and the admin allows that.
+            wish.AddedByUserId = null;
+            if (wish.UserId > 0 && wish.UserId != actor.UserId) {
+                if (!RegistrationService.WishesForOthers || Db.GetUserById(wish.UserId) is not { IsApproved: true }) {
+                    return ServiceResult.Fail(T("Wishes can't be added for other people here."));
+                }
+
+                wish.AddedByUserId = actor.UserId;
+            } else {
+                wish.UserId = actor.UserId;
+            }
 
             var validation = Normalize(wish);
             if (!validation.Success) {
@@ -58,8 +67,8 @@ namespace Wishstar.Services {
 
             Db.AddWish(wish);
             input.WishId = wish.WishId;
-            Log.LogInformation("{User} added wish \"{Name}\" ({WishId}): {Price:0.00} EUR, {Rating}/5 stars, vendor {Vendor}, category {Category}, {Visibility}, {Alternatives}, {Photo} – {Link}",
-                actor, wish.ItemName, wish.WishId, wish.ItemPrice.EUR, wish.Rating, VendorName(wish.VendorId), CategoryName(wish.CategoryId),
+            Log.LogInformation("{User} added wish \"{Name}\" ({WishId}) for {Owner}: {Price:0.00} EUR, {Rating}/5 stars, vendor {Vendor}, category {Category}, {Visibility}, {Alternatives}, {Photo} – {Link}",
+                actor, wish.ItemName, wish.WishId, wish.AddedByUserId == null ? "themselves" : Db.GetUserById(wish.UserId)!.ToString(), wish.ItemPrice.EUR, wish.Rating, VendorName(wish.VendorId), CategoryName(wish.CategoryId),
                 wish.PrivateItem ? "private" : "public", wish.AlternativesOkay ? "alternatives okay" : "this exact product", wish.ImageName.Length > 0 ? "with photo" : "no photo", wish.ProductLink);
             return ServiceResult.Ok();
         }
@@ -72,6 +81,7 @@ namespace Wishstar.Services {
 
             var wish = (WishItem)input.Clone();
             wish.UserId = existing.UserId;
+            wish.AddedByUserId = existing.AddedByUserId;
 
             var validation = Normalize(wish);
             if (!validation.Success) {
@@ -121,6 +131,8 @@ namespace Wishstar.Services {
         private static string VendorName(int vendorId) => Db.GetVendorById(vendorId)?.VendorName ?? "–";
 
         private static string CategoryName(int categoryId) => Db.GetCategoryById(categoryId)?.CategoryName ?? "–";
+
+        private static string CategoryNames(List<int> ids) => ids.Count == 0 ? "all" : string.Join(", ", ids.Select(CategoryName));
 
         private static ServiceResult Normalize(WishItem wish) {
             wish.ItemName = (wish.ItemName ?? string.Empty).Trim();
@@ -185,7 +197,8 @@ namespace Wishstar.Services {
 
             Db.AddVendor(vendor);
             input.VendorId = vendor.VendorId;
-            Log.LogInformation("{User} added vendor \"{Name}\" ({VendorId}) – {Website}", actor, vendor.VendorName, vendor.VendorId, vendor.Website);
+            Log.LogInformation("{User} added vendor \"{Name}\" ({VendorId}) – {Website}, categories: {Categories}", actor, vendor.VendorName, vendor.VendorId, vendor.Website,
+                CategoryNames(vendor.CategoryIds));
             return ServiceResult.Ok();
         }
 
@@ -206,7 +219,8 @@ namespace Wishstar.Services {
 
             Db.UpdateVendor(vendor.VendorId, vendor);
             Log.LogInformation("{User} edited vendor \"{Name}\" ({VendorId}): {Changes}", actor, vendor.VendorName, vendor.VendorId,
-                Changes(("name", existing.VendorName, vendor.VendorName), ("website", existing.Website, vendor.Website)));
+                Changes(("name", existing.VendorName, vendor.VendorName), ("website", existing.Website, vendor.Website),
+                    ("categories", CategoryNames(existing.CategoryIds), CategoryNames(vendor.CategoryIds))));
             return ServiceResult.Ok();
         }
 
@@ -228,6 +242,9 @@ namespace Wishstar.Services {
         private static ServiceResult Normalize(Vendor vendor) {
             vendor.VendorName = (vendor.VendorName ?? string.Empty).Trim();
             vendor.Website = NormalizeUrl(vendor.Website);
+            // Only real, existing categories; "Uncategorized" is shown for every vendor anyway.
+            vendor.CategoryIds = [.. (vendor.CategoryIds ?? []).Distinct()
+                .Where(id => id != WishCategory.GetUncategorized().CategoryId && Db.GetCategoryById(id) != null)];
 
             if (vendor.VendorName.Length == 0) {
                 return ServiceResult.Fail(T("Please enter a vendor name."));
@@ -303,6 +320,12 @@ namespace Wishstar.Services {
             }
 
             Db.DeleteCategory(category);
+            foreach (var vendor in Db.GetVendors().Where(v => v.CategoryIds.Contains(categoryId))) {
+                var updated = (Vendor)vendor.Clone();
+                updated.CategoryIds.Remove(categoryId);
+                Db.UpdateVendor(updated.VendorId, updated);
+            }
+
             Log.LogInformation("{User} deleted category \"{Name}\" ({CategoryId})", actor, category.CategoryName, category.CategoryId);
             return ServiceResult.Ok();
         }

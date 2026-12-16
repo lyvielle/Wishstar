@@ -21,6 +21,27 @@ else if (_wish != null)
 {
     <FormPage Title="@(IsEdit ? T("Edit wish") : T("New wish"))" Error="@_error" OnBack="GoBackAsync">
         <form class="form" data-no-native-submit @onsubmit="SaveAsync" novalidate>
+            @if (IsEdit && _wish.AddedByUserId is int addedBy)
+            {
+                <p class="muted wish-added-by">
+                    <i class="fas fa-gift" aria-hidden="true"></i>
+                    @T("Added by {0} for {1}", UserName(addedBy), UserName(_wish.UserId))
+                </p>
+            }
+
+            @if (!IsEdit && RegistrationService.WishesForOthers && _users.Length > 1)
+            {
+                <div class="field">
+                    <label for="wish-owner">@T("Wish for")</label>
+                    <select id="wish-owner" class="select" @bind="_wish.UserId">
+                        @foreach (var user in _users)
+                        {
+                            <option value="@user.UserId">@(user.UserId == Session.User?.UserId ? T("Me ({0})", user.Username) : user.Username)</option>
+                        }
+                    </select>
+                </div>
+            }
+
             @if (!IsEdit)
             {
                 <div class="import-card @(_importing ? "is-busy" : null)">
@@ -100,8 +121,8 @@ else if (_wish != null)
                 <div class="field">
                     <label for="wish-price">@T("Price") <span class="required" aria-hidden="true">*</span></label>
                     <div class="input-group">
-                        <input id="wish-price" class="input" type="number" inputmode="decimal" min="0" step="0.01"
-                               placeholder="0.00" @bind="PriceAmount" />
+                        <input id="wish-price" class="input" type="text" inputmode="decimal" autocomplete="off"
+                               placeholder="0.00" @bind="PriceText" />
                         <select class="select" aria-label="@T("Currency")" value="@Currency" @onchange="OnCurrencyChanged">
                             @foreach (var currency in CurrencyDescriptor.GetAllCurrencies())
                             {
@@ -114,10 +135,17 @@ else if (_wish != null)
                 <div class="field">
                     <label for="wish-vendor">@T("Vendor")</label>
                     <div class="input-group">
-                        <select id="wish-vendor" class="select" @bind="_wish.VendorId">
-                            @foreach (var vendor in _vendors)
+                        @{ var vendors = VisibleVendors; }
+                        @* Re-created when the list grows, so the browser picks up the selected value again. *@
+                        <select id="wish-vendor" class="select" @key="(_allVendors, vendors.Length)" @ref="_vendorSelect"
+                                value="@_wish.VendorId" @onchange="OnVendorChanged">
+                            @foreach (var vendor in vendors)
                             {
                                 <option value="@vendor.VendorId">@BuiltInName(vendor.VendorId, vendor.VendorName)</option>
+                            }
+                            @if (vendors.Length < _vendors.Length)
+                            {
+                                <option value="@ShowAll">@T("↓ Show all ({0})", _vendors.Length)</option>
                             }
                         </select>
                         <button type="button" class="btn btn-soft btn-icon" title="@T("New vendor")" aria-label="@T("New vendor")" @onclick="AddVendorAsync">
@@ -129,10 +157,16 @@ else if (_wish != null)
                 <div class="field">
                     <label for="wish-category">@T("Category")</label>
                     <div class="input-group">
-                        <select id="wish-category" class="select" @bind="_wish.CategoryId">
-                            @foreach (var category in _categories)
+                        @{ var categories = VisibleCategories; }
+                        <select id="wish-category" class="select" @key="(_allCategories, categories.Length)" @ref="_categorySelect"
+                                value="@_wish.CategoryId" @onchange="OnCategoryChanged">
+                            @foreach (var category in categories)
                             {
                                 <option value="@category.CategoryId">@BuiltInName(category.CategoryId, category.CategoryName)</option>
+                            }
+                            @if (categories.Length < _categories.Length)
+                            {
+                                <option value="@ShowAll">@T("↓ Show all ({0})", _categories.Length)</option>
                             }
                         </select>
                         <button type="button" class="btn btn-soft btn-icon" title="@T("New category")" aria-label="@T("New category")" @onclick="AddCategoryAsync">

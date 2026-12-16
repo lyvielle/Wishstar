@@ -27,16 +27,23 @@
     private Func<Task>? _onConfirm;
     private bool _busy;
 
-    public void Show(string message, Func<Task> onConfirm)
+    /// <summary>Asks first, unless <paramref name="skip"/> (Shift held while clicking) says to go ahead right away.</summary>
+    public Task Show(string message, Func<Task> onConfirm, bool skip = false)
     {
+        if (skip)
+        {
+            return onConfirm();
+        }
+
         Message = message;
         _onConfirm = onConfirm;
         _busy = false;
         IsOpen = true;
         StateHasChanged();
+        return Task.CompletedTask;
     }
 
-    public void Show(string message, Action onConfirm) => Show(message, () => { onConfirm(); return Task.CompletedTask; });
+    public Task Show(string message, Action onConfirm, bool skip = false) => Show(message, () => { onConfirm(); return Task.CompletedTask; }, skip);
 
     private Task CancelAsync()
     {

@@ -269,13 +269,13 @@ namespace Wishstar.Components.Pages {
 
         private Task EditCategory() => CategoryFilter is int id ? NavigateAwayAsync($"/category/{id}?returnUrl={Uri.EscapeDataString("/wishlist")}") : Task.CompletedTask;
 
-        private void ConfirmDelete(WishItem wish) {
-            _confirm.Show(T("\"{0}\" will be removed from the wishlist. This cannot be undone.", wish.ItemName), () => {
+        private Task ConfirmDelete(WishItem wish, MouseEventArgs e) {
+            return _confirm.Show(T("\"{0}\" will be removed from the wishlist. This cannot be undone.", wish.ItemName), () => {
                 if (Session.User is { } user) {
                     WishService.DeleteWish(wish.WishId, user);
                     ApplyFilters();
                 }
-            });
+            }, e.ShiftKey);
         }
 
         private bool _menuOpen;

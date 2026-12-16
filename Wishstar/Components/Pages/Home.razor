@@ -241,7 +241,7 @@
                                 <button type="button" class="icon-btn" title="@T("Edit")" aria-label="@T("Edit {0}", wish.ItemName)" @onclick="() => EditWish(wish)">
                                     <i class="fas fa-pen" aria-hidden="true"></i>
                                 </button>
-                                <button type="button" class="icon-btn icon-btn-danger" title="@T("Delete")" aria-label="@T("Delete {0}", wish.ItemName)" @onclick="() => ConfirmDelete(wish)">
+                                <button type="button" class="icon-btn icon-btn-danger" title="@T("Delete")" aria-label="@T("Delete {0}", wish.ItemName)" @onclick="e => ConfirmDelete(wish, e)">
                                     <i class="fas fa-trash" aria-hidden="true"></i>
                                 </button>
                             </div>
