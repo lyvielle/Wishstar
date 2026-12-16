@@ -4,7 +4,7 @@ Blazor Server wishlist app (.NET), deployed with `docker compose up -d --build`.
 
 ## Layout
 - Pages: `Wishstar/Components/Pages/*.razor` + code-behind `*.razor.cs`; shared UI in `Components/Shared` (`ConfirmDialog`, `FormPage`, …).
-- All client JS lives in `Wishstar/wwwroot/js/app.js`, exposed as `window.wishstar.{storage,scroll,nav,upload,paste,auth}`. `theme.js` handles Light/Auto/Dark.
+- All client JS lives in `Wishstar/wwwroot/js/app.js`, exposed as `window.wishstar.{storage,scroll,nav,upload,paste,picker,auth}`. `theme.js` handles Light/Auto/Dark.
 - Styles: single `Wishstar/wwwroot/app.css` with theme tokens (dark × pink theme).
   Spacing sits on a 4px grid (rem in steps of 0.25), font sizes on a fixed scale (0.75–1.5rem), weights ≤ 600, no pink glows.
   Phones (≤ 600px): wishlist and form pages go edge to edge; check 320px width (header is tight there).
