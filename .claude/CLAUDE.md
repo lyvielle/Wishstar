@@ -35,6 +35,6 @@ Blazor Server wishlist app (.NET), deployed with `docker compose up -d --build`.
   save, so manual JSON edits must be done with the container stopped.
 
 ## Git
-- Commit and push as the user (git user `lyvielle`), directly to `main`, using `git`/`gh`.
+- Commit and push as the user (git user `lyvielle`), directly to `main`, using `git`/`gh`. Do it right after finishing a change, without asking, unless told otherwise.
 - **No `Co-Authored-By` or other Claude attribution** in commits or PRs.
 - Commit style: `feat: …` / `fix: …`.
