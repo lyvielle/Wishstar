@@ -29,16 +29,29 @@ namespace Wishstar.Services.Import {
                 mask[i] = Math.Abs(c.Red - background.Red) + Math.Abs(c.Green - background.Green) + Math.Abs(c.Blue - background.Blue) > ColorThreshold;
             }
 
-            // Text is not the photo: blank out every recognized line (slightly enlarged).
+            RemoveDividers(mask, w, h);
+
+            // Page text is not the photo: blank out every recognized line (slightly enlarged). Print on the product
+            // or its packaging stays, otherwise it would tear the photo apart. Text on a plain color inside a region
+            // (button, info box) still counts as text below.
             var textMask = new bool[w * h];
+            var pageText = new bool[w * h];
             foreach (var line in text) {
                 int pad = (int)Math.Ceiling(line.Height * 0.2 * scale) + 1;
-                Fill(textMask, w, h, (int)(line.Box.Left * scale) - pad, (int)(line.Box.Top * scale) - pad,
-                    (int)Math.Ceiling(line.Box.Right * scale) + pad, (int)Math.Ceiling(line.Box.Bottom * scale) + pad, true);
+                int x0 = (int)(line.Box.Left * scale) - pad, y0 = (int)(line.Box.Top * scale) - pad;
+                int x1 = (int)Math.Ceiling(line.Box.Right * scale) + pad, y1 = (int)Math.Ceiling(line.Box.Bottom * scale) + pad;
+                bool onPage = !IsSurroundedByContent(mask, w, h, x0 + pad, y0 + pad, x1 - pad, y1 - pad);
+                if (onPage) {
+                    Fill(pageText, w, h, x0, y0, x1, y1, true);
+                }
+
+                if (onPage || IsOnPlainColor(screenshot, line.Box)) {
+                    Fill(textMask, w, h, x0, y0, x1, y1, true);
+                }
             }
 
             for (int i = 0; i < mask.Length; i++) {
-                if (textMask[i]) {
+                if (pageText[i]) {
                     mask[i] = false;
                 }
             }
@@ -178,6 +191,24 @@ namespace Wishstar.Services.Import {
             var close = samples.Where(c => Math.Abs(c.Red - dominant.Red) + Math.Abs(c.Green - dominant.Green) + Math.Abs(c.Blue - dominant.Blue) < 30).ToList();
             color = new SKColor((byte)close.Average(c => c.Red), (byte)close.Average(c => c.Green), (byte)close.Average(c => c.Blue));
             return close.Count >= samples.Count * 0.8;
+        }
+
+        /// <summary>Clears thin page-wide lines (e.g. below the shop header), which would be glued to a photo next to them.</summary>
+        private static void RemoveDividers(bool[] mask, int w, int h) {
+            const int MaxThickness = 2;
+            int[] filled = [.. Enumerable.Range(0, h).Select(y => mask.AsSpan(y * w, w).Count(true))];
+            for (int y = 0; y < h; y++) {
+                bool Sparse(int row) => row < 0 || row >= h || filled[row] < w * 0.7;
+                if (filled[y] > w * 0.95 && Sparse(y - MaxThickness) && Sparse(y + MaxThickness)) {
+                    Array.Clear(mask, y * w, w);
+                }
+            }
+        }
+
+        private static bool IsOnPlainColor(SKBitmap screenshot, SKRectI box) {
+            using var probe = new SKBitmap();
+            return box.IntersectsWith(screenshot.Info.Rect) && screenshot.ExtractSubset(probe, SKRectI.Intersect(box, screenshot.Info.Rect))
+                && TryGetPlainBorder(probe, out _);
         }
 
         private static SKColor DominantColor(SKColor[] pixels) {
@@ -323,6 +354,24 @@ namespace Wishstar.Services.Import {
                     mask[y * w + x] = value;
                 }
             }
+        }
+
+        /// <summary>
+        /// True if the long edges of a text box mostly differ from the page background, i.e. the text is on a photo or
+        /// a colored box. (The short edges don't count: the box of a slanted logo reaches past the sides of the product.)
+        /// </summary>
+        private static bool IsSurroundedByContent(bool[] mask, int w, int h, int x0, int y0, int x1, int y1) {
+            x0 = Math.Clamp(x0, 0, w - 1); x1 = Math.Clamp(x1 - 1, x0, w - 1);
+            y0 = Math.Clamp(y0, 0, h - 1); y1 = Math.Clamp(y1 - 1, y0, h - 1);
+            bool horizontal = x1 - x0 >= y1 - y0;
+            int length = horizontal ? x1 - x0 + 1 : y1 - y0 + 1;
+            int content = 0;
+            for (int i = 0; i < length; i++) {
+                if (mask[horizontal ? y0 * w + x0 + i : (y0 + i) * w + x0]) content++;
+                if (mask[horizontal ? y1 * w + x0 + i : (y0 + i) * w + x1]) content++;
+            }
+
+            return content > length; // more than half of both edges
         }
 
         private static int CountInRect(bool[] mask, int w, Region r) {

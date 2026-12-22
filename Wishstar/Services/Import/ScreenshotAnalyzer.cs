@@ -26,9 +26,12 @@ namespace Wishstar.Services.Import {
             // The title is searched next to the most prominent price, then the price is chosen again with the
             // title known (prices next to the title belong to the product, not to recommendations).
             PriceCandidate? anchor = SelectPrice(screenshot, lines, null);
-            TitleCandidate? title = TitleExtractor.FindTitle(lines, screenshot.Height, anchor?.Line.Box);
-            (double Amount, CurrencyType? Currency)? price = await ResolvePriceAsync(screenshot, lines, SelectPrice(screenshot, lines, title), cancellationToken);
+            // Print on the product or its packaging is often larger than the title, so text inside the photo is only a fallback.
             SKRectI? photo = PhotoLocator.Locate(screenshot, lines);
+            List<OcrLine> outsidePhoto = [.. lines.Where(l => photo?.Contains(l.Box.MidX, l.Box.MidY) != true)];
+            TitleCandidate? title = TitleExtractor.FindTitle(outsidePhoto, screenshot.Height, anchor?.Line.Box)
+                ?? TitleExtractor.FindTitle(lines, screenshot.Height, anchor?.Line.Box);
+            (double Amount, CurrencyType? Currency)? price = await ResolvePriceAsync(screenshot, lines, SelectPrice(screenshot, lines, title), cancellationToken);
 
             string? fullTitle = title?.Text;
             string? name = fullTitle != null ? TitleExtractor.Shorten(fullTitle) : null;
