@@ -124,18 +124,20 @@ namespace Wishstar.Services.Import {
                 return null;
             }
 
-            // A product cut out on a plain backdrop gets a little breathing room; a full photo (busy edges)
-            // is used exactly as found, otherwise the page around it would show up at the edges.
-            using (var probe = new SKBitmap(rect.Width, rect.Height)) {
-                screenshot.ExtractSubset(probe, rect);
-                if (TryGetPlainBorder(probe, out _)) {
-                    int padX = (int)(rect.Width * 0.04), padY = (int)(rect.Height * 0.04);
-                    rect = new SKRectI(Math.Max(0, rect.Left - padX), Math.Max(0, rect.Top - padY),
-                        Math.Min(screenshot.Width, rect.Right + padX), Math.Min(screenshot.Height, rect.Bottom + padY));
-                }
+            // A full photo is used exactly as found, otherwise the page around it would show up at the edges.
+            rect = TrimBars(screenshot, rect);
+            List<SKColor> border = BorderPixels(screenshot, rect);
+            if (border.Count(c => IsClose(c, background)) < border.Count * 0.1) {
+                return rect;
             }
 
-            return rect;
+            // A product cut out on the page background gets a little breathing room, but no text from around it.
+            int padX = (int)(rect.Width * 0.04), padY = (int)(rect.Height * 0.04);
+            var sameColumn = text.Where(l => l.Box.Left < rect.Right && l.Box.Right > rect.Left).ToList();
+            int textAbove = sameColumn.Where(l => l.Box.MidY < rect.Top).Select(l => l.Box.Bottom).DefaultIfEmpty(0).Max();
+            int textBelow = sameColumn.Where(l => l.Box.MidY > rect.Bottom).Select(l => l.Box.Top).DefaultIfEmpty(screenshot.Height).Min();
+            return new SKRectI(Math.Max(0, rect.Left - padX), Math.Clamp(textAbove, Math.Max(0, rect.Top - padY), rect.Top),
+                Math.Min(screenshot.Width, rect.Right + padX), Math.Clamp(textBelow, rect.Bottom, Math.Min(screenshot.Height, rect.Bottom + padY)));
         }
 
         /// <summary>
@@ -173,22 +175,28 @@ namespace Wishstar.Services.Import {
             return padded;
         }
 
-        private static bool TryGetPlainBorder(SKBitmap bitmap, out SKColor color) {
+        private static List<SKColor> BorderPixels(SKBitmap bitmap, SKRectI rect) {
             var samples = new List<SKColor>();
-            int step = Math.Max(1, Math.Max(bitmap.Width, bitmap.Height) / 60);
-            for (int x = 0; x < bitmap.Width; x += step) {
-                samples.Add(bitmap.GetPixel(x, 0));
-                samples.Add(bitmap.GetPixel(x, bitmap.Height - 1));
+            int step = Math.Max(1, Math.Max(rect.Width, rect.Height) / 60);
+            for (int x = rect.Left; x < rect.Right; x += step) {
+                samples.Add(bitmap.GetPixel(x, rect.Top));
+                samples.Add(bitmap.GetPixel(x, rect.Bottom - 1));
             }
 
-            for (int y = 0; y < bitmap.Height; y += step) {
-                samples.Add(bitmap.GetPixel(0, y));
-                samples.Add(bitmap.GetPixel(bitmap.Width - 1, y));
+            for (int y = rect.Top; y < rect.Bottom; y += step) {
+                samples.Add(bitmap.GetPixel(rect.Left, y));
+                samples.Add(bitmap.GetPixel(rect.Right - 1, y));
             }
+
+            return samples;
+        }
+
+        private static bool TryGetPlainBorder(SKBitmap bitmap, out SKColor color) {
+            List<SKColor> samples = BorderPixels(bitmap, new SKRectI(0, 0, bitmap.Width, bitmap.Height));
 
             // Plain when most of the border has one color; a shadow or a corner of the product may touch it.
             var dominant = samples.GroupBy(c => (c.Red >> 4, c.Green >> 4, c.Blue >> 4)).OrderByDescending(g => g.Count()).First().First();
-            var close = samples.Where(c => Math.Abs(c.Red - dominant.Red) + Math.Abs(c.Green - dominant.Green) + Math.Abs(c.Blue - dominant.Blue) < 30).ToList();
+            var close = samples.Where(c => IsClose(c, dominant)).ToList();
             color = new SKColor((byte)close.Average(c => c.Red), (byte)close.Average(c => c.Green), (byte)close.Average(c => c.Blue));
             return close.Count >= samples.Count * 0.8;
         }
@@ -209,6 +217,50 @@ namespace Wishstar.Services.Import {
             using var probe = new SKBitmap();
             return box.IntersectsWith(screenshot.Info.Rect) && screenshot.ExtractSubset(probe, SKRectI.Intersect(box, screenshot.Info.Rect))
                 && TryGetPlainBorder(probe, out _);
+        }
+
+        /// <summary>
+        /// Cuts plain bars beside a photo: leftover page background or the letterbox of a gallery (buttons and badges on
+        /// it are tolerated). Only cuts where the photo starts abruptly along the whole side, so the backdrop of a
+        /// cut-out product stays.
+        /// </summary>
+        private static SKRectI TrimBars(SKBitmap bitmap, SKRectI rect) {
+            // Two rounds: a strip of page background can be followed by a letterbox.
+            for (int round = 0; round < 2; round++) {
+                rect.Left += BarSize(rect.Width, rect.Height, (i, j) => bitmap.GetPixel(rect.Left + i, rect.Top + j));
+                rect.Right -= BarSize(rect.Width, rect.Height, (i, j) => bitmap.GetPixel(rect.Right - 1 - i, rect.Top + j));
+                rect.Top += BarSize(rect.Height, rect.Width, (i, j) => bitmap.GetPixel(rect.Left + j, rect.Top + i));
+                rect.Bottom -= BarSize(rect.Height, rect.Width, (i, j) => bitmap.GetPixel(rect.Left + j, rect.Bottom - 1 - i));
+            }
+
+            return rect;
+        }
+
+        /// <param name="depth">Size of the photo across the bar.</param>
+        /// <param name="length">Size of the photo along the bar.</param>
+        /// <param name="pixel">Pixel at (distance from the edge, position along the edge).</param>
+        private static int BarSize(int depth, int length, Func<int, int, SKColor> pixel) {
+            const int MaxSoftEdge = 3;
+            SKColor bar = Enumerable.Range(0, length).Select(j => pixel(0, j)).GroupBy(c => c).MaxBy(g => g.Count())!.Key;
+            double BarShare(int i) => Enumerable.Range(0, length).Count(j => IsClose(pixel(i, j), bar)) / (double)length;
+
+            int limit = depth * 3 / 10, size = 0;
+            while (size < limit && BarShare(size) >= 0.7) size++;
+            if (size == 0 || size == limit) {
+                return 0;
+            }
+
+            for (int i = size; i <= size + MaxSoftEdge; i++) {
+                if (BarShare(i) <= 0.1) {
+                    return i;
+                }
+            }
+
+            return 0;
+        }
+
+        private static bool IsClose(SKColor a, SKColor b) {
+            return Math.Abs(a.Red - b.Red) + Math.Abs(a.Green - b.Green) + Math.Abs(a.Blue - b.Blue) < 30;
         }
 
         private static SKColor DominantColor(SKColor[] pixels) {
@@ -357,8 +409,9 @@ namespace Wishstar.Services.Import {
         }
 
         /// <summary>
-        /// True if the long edges of a text box mostly differ from the page background, i.e. the text is on a photo or
-        /// a colored box. (The short edges don't count: the box of a slanted logo reaches past the sides of the product.)
+        /// True if a text box mostly differs from the page background along its long edges and center line, i.e. the text
+        /// is on a photo or a colored box. (One long edge may lie outside, for a logo at the very top of a photo, and the
+        /// short edges don't count, as the box of a slanted logo reaches past the sides of the product.)
         /// </summary>
         private static bool IsSurroundedByContent(bool[] mask, int w, int h, int x0, int y0, int x1, int y1) {
             x0 = Math.Clamp(x0, 0, w - 1); x1 = Math.Clamp(x1 - 1, x0, w - 1);
@@ -368,10 +421,11 @@ namespace Wishstar.Services.Import {
             int content = 0;
             for (int i = 0; i < length; i++) {
                 if (mask[horizontal ? y0 * w + x0 + i : (y0 + i) * w + x0]) content++;
+                if (mask[horizontal ? (y0 + y1) / 2 * w + x0 + i : (y0 + i) * w + (x0 + x1) / 2]) content++;
                 if (mask[horizontal ? y1 * w + x0 + i : (y0 + i) * w + x1]) content++;
             }
 
-            return content > length; // more than half of both edges
+            return content > length * 3 * 0.6;
         }
 
         private static int CountInRect(bool[] mask, int w, Region r) {

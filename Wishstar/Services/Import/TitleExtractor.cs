@@ -9,7 +9,6 @@ namespace Wishstar.Services.Import {
     /// prominent multi-word text that is not shop UI (buttons, ratings, delivery info, prices, navigation).
     /// </summary>
     public static partial class TitleExtractor {
-        private const int MaxShortWords = 6;
         private const int MaxShortLength = 60;
 
         // Shop UI phrases that are never part of a product title (checked on short lines only).
@@ -21,7 +20,7 @@ namespace Wishstar.Services.Import {
         [GeneratedRegex(@"nur noch|\bsold\b|verkauft|refund|erstattung|import charges|einfuhr|importgeb|\bincluded\b|inbegriffen|eligible|dispatched|versandt|order now|jetzt bestellen|verf[üu]gbar|available|warenk[öo]rb|einkaufswagen|\bcart\b|\bbasket\b|\bkaufen\b|\bbuy\b|lieferung|delivery|versand|shipping|bewertung|reviews?\b|ratings?\b|sterne|gekauft|bought|besuche|visit the|angebot|\bhelp\b|\bfind\b|\bsuche\b|\bsearch\b|anmelden|sign in|r[üu]ckgabe|returns?\b|garantie|warranty|inkl\.|incl\.|zzgl", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
         private static partial Regex StrongUiRegex();
 
-        [GeneratedRegex(@"\?\s*$|^\d{1,2}[:.]\d{2}\b|www\.|https?:|\b[a-z0-9-]+\.(com|de|at|ch|co\.uk|net|org|shop|eu|fr|it|es|nl|jp)\b|[★☆]|\*{3,}|(?:\s[>›»/]\s[^>›»]+){2,}|^\W*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+        [GeneratedRegex(@"^(?:brand|marke)\s*:|\?\s*$|^\d{1,2}[:.]\d{2}\b|www\.|https?:|\b[a-z0-9-]+\.(com|de|at|ch|co\.uk|net|org|shop|eu|fr|it|es|nl|jp)\b|[★☆]|\*{3,}|(?:\s[>›»/]\s[^>›»]+){2,}|^\W*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
         private static partial Regex NoiseRegex();
 
         // Badges some shops put in front of the title on the same line, e.g. "Fastest delivery: 5 BUSINESS DAYS".
@@ -42,9 +41,18 @@ namespace Wishstar.Services.Import {
         [GeneratedRegex(@"\s*(?:\||·|•|–|—|;|:\s|,\s|\s-\s|\s\()\s*")]
         private static partial Regex SeparatorRegex();
 
-        // Specs that make names long but are rarely needed in a short name: 128GB, 350ml, 77x147 cm, 2er Pack ...
-        [GeneratedRegex(@"\b\d+(?:[.,]\d+)?\s?(?:gb|tb|mb|ml|cl|l|g|kg|mg|mm|cm|m|zoll|inch|""|w|v|mah|hz|stk|st[üu]ck|pcs|pack|teilig)\b|\b\d+\s?x\s?\d+(?:\s?x\s?\d+)?(?:\s?(?:cm|mm|m))?\b|\b\d+er[- ]?(?:set|pack)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+        // Specs that make names long but are rarely needed in a short name: 128GB, 350ml, 77x147 cm, 2er Pack, 1:64 ...
+        // (not the start of a model number like "12V-15")
+        [GeneratedRegex(@"\b1[:/]\d{2,3}\b|\s\d{1,3}/\d{2,3}$|\b\d+(?:[.,]\d+)?\s?(?:gb|tb|mb|ml|cl|l|g|kg|mg|mm|cm|m|zoll|inch|""|w|v|mah|hz|stk|st[üu]ck|pcs?|pack|teilig)\b(?!-\w)|\b\d+\s?x\s?\d+(?:\s?x\s?\d+)?(?:\s?(?:cm|mm|m))?\b|\b\d+er[- ]?(?:set|pack)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
         private static partial Regex SpecRegex();
+
+        // Search keywords marketplace sellers stuff into titles; dropped only when the name is too long.
+        [GeneratedRegex(@"(?<!\S)(?:simulier\w*|simulation|\w*spielzeug|toys?|\w*geschenke?|gifts?|druckguss\S*|die-?cast|(?:auto)?modell(?:auto)?)(?!\S)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+        private static partial Regex KeywordFillerRegex();
+
+        // An article number followed by its own digits again: "KHMG248 248".
+        [GeneratedRegex(@"(?<=\p{L}(\d{2,}))\s\1(?!\S)")]
+        private static partial Regex RepeatedNumberRegex();
 
         /// <param name="priceBox">Where the most likely price is: shops place the title right next to it.</param>
         public static TitleCandidate? FindTitle(IReadOnlyList<OcrLine> lines, int imageHeight, SKRectI? priceBox = null) {
@@ -88,16 +96,18 @@ namespace Wishstar.Services.Import {
 
                 // Boxes spanning two lines of text look like huge print; don't let size dominate everything else.
                 double relativeSize = Math.Min(lineHeight / medianHeight, 2.2);
-                double positionFactor = box.Top < imageHeight * 0.05 ? 0.4 : 1.0;
                 double confidence = Math.Pow(paragraph.Average(l => l.Score), 3);
                 int uiHits = StrongUiRegex().Matches(text).Count;
                 double uiFactor = uiHits switch { 0 => 1.0, 1 => 0.45, _ => 0.15 };
                 // Most shops show the title above the price; some (Etsy) below it.
-                double priceFactor = priceBox is SKRectI price ? PricePosition(box, price, lineHeight) switch {
+                int pricePosition = priceBox is SKRectI price ? PricePosition(box, price, lineHeight) : 0;
+                double priceFactor = pricePosition switch {
                     > 0 => 2.5,
                     < 0 => 1.5,
                     _ => 1.0
-                } : 1.0;
+                };
+                // The top edge is usually the shop header, unless the screenshot was cropped to the product.
+                double positionFactor = box.Top < imageHeight * 0.05 && pricePosition <= 0 ? 0.4 : 1.0;
                 double score = Math.Pow(relativeSize, 1.6) * lengthFactor * positionFactor * confidence * uiFactor * priceFactor;
 
                 if (best == null || score > best.Score) {
@@ -127,7 +137,7 @@ namespace Wishstar.Services.Import {
         /// <summary>
         /// Shortens a shop title to a readable wish name, e.g.
         /// "Sony WH-1000XM5 Kabellose Bluetooth Noise Cancelling Kopfhörer, 30 Stunden Akkulaufzeit, ..." →
-        /// "Sony WH-1000XM5 Kabellose Bluetooth Kopfhörer".
+        /// "Sony WH-1000XM5 Kabellose Noise Cancelling Kopfhörer".
         /// </summary>
         public static string Shorten(string title) {
             string text = Clean(title);
@@ -142,7 +152,7 @@ namespace Wishstar.Services.Import {
                 name += " " + segments[i];
             }
 
-            string withoutSpecs = Clean(SpecRegex().Replace(name, " "));
+            string withoutSpecs = Clean(RepeatedNumberRegex().Replace(SpecRegex().Replace(name, " "), string.Empty));
             if (CountWords(withoutSpecs) >= 2) {
                 name = withoutSpecs;
             }
@@ -156,18 +166,21 @@ namespace Wishstar.Services.Import {
                 }
             }
 
-            string[] words = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            if (words.Length > MaxShortWords) {
-                // Keep the beginning (brand, model, material) and the end, which usually names the product type
-                // ("Women's Winter Warm … Home Dress Set").
-                words = [.. words.Take(MaxShortWords / 2), .. words.TakeLast(MaxShortWords / 2)];
+            if (name.Length > MaxShortLength) {
+                string withoutFiller = Clean(KeywordFillerRegex().Replace(name, " "));
+                if (CountWords(withoutFiller) >= 2) {
+                    name = withoutFiller;
+                }
+            }
+
+            // Still too long: drop words from the middle. The beginning has brand and model, the end usually names
+            // the product type ("Women's Winter Warm … Home Dress Set").
+            List<string> words = [.. name.Split(' ', StringSplitOptions.RemoveEmptyEntries)];
+            while (words.Count > 1 && words.Sum(w => w.Length + 1) - 1 > MaxShortLength) {
+                words.RemoveAt(words.Count / 2);
             }
 
             name = string.Join(' ', words);
-            while (name.Length > MaxShortLength && name.Contains(' ')) {
-                name = name[..name.LastIndexOf(' ')];
-            }
-
             return name.Trim(' ', ',', '-', '|', ':', ';');
         }
 
@@ -225,7 +238,10 @@ namespace Wishstar.Services.Import {
             // Left-aligned or centered under each other (merely overlapping lines can be unrelated, e.g. a search field).
             bool aligned = Math.Abs(line.Box.Left - last.Box.Left) <= height * 1.5
                 || Math.Abs(line.Box.MidX - last.Box.MidX) <= height * 1.5;
-            return sameSize && close && aligned;
+            // The third line on must keep the line spacing; a seller or brand line below the title usually doesn't.
+            bool evenlySpaced = paragraph.Count < 2
+                || line.Box.Top - last.Box.Top <= (last.Box.Top - paragraph[0].Box.Top) / (paragraph.Count - 1.0) + height * 0.4;
+            return sameSize && close && aligned && evenlySpaced;
         }
 
         private static int CountWords(string text) => text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length;
